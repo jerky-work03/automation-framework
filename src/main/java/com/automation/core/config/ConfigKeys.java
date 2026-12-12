@@ -19,6 +19,11 @@ public final class ConfigKeys {
     public static final String TIMEOUT_PAGE_LOAD = "timeout.page.load";
     public static final String TIMEOUT_SCRIPT = "timeout.script";
 
+    /** Max retries of a failed test. Empty = auto: 1 on CI (env CI=true), 0 locally. */
+    public static final String RETRY_COUNT = "retry.count";
+    public static final String SCREENSHOT_ON_FAILURE = "screenshot.on.failure";
+    public static final String TEST_DATA_DIR = "testdata.dir";
+
     private ConfigKeys() {
     }
 }

@@ -2,6 +2,11 @@
 <!-- Runs the smoke group on Chrome, Firefox and Edge in parallel.
      Do not pass -Dbrowser with this suite: it would override the per-test parameter. -->
 <suite name="Cross-browser Smoke" parallel="tests" thread-count="3" verbose="1">
+    <listeners>
+        <listener class-name="com.automation.core.listeners.RetryTransformer"/>
+        <listener class-name="com.automation.core.listeners.FailureArtifactsListener"/>
+        <listener class-name="com.automation.core.listeners.AllureEnvironmentListener"/>
+    </listeners>
     <test name="Chrome">
         <parameter name="browser" value="chrome"/>
         <groups><run><include name="smoke"/></run></groups>

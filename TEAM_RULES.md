@@ -178,6 +178,16 @@ ci: add firefox to nightly matrix
 - **Chỉ chạy generic checks lên website mà team được phép kiểm thử.** Không quét link/tải trang hàng loạt vào website của bên thứ ba khi chưa có sự cho phép; tôn trọng rate limit.
 - Lỡ commit secret → báo Lead **ngay**, thu hồi/đổi secret, sau đó mới xóa khỏi lịch sử Git.
 
+### 5.1 Secret trong log & báo cáo Allure
+Báo cáo Allure được upload lên CI và GitHub Pages — coi như **công khai trong team**.
+- **Không đặt `@Step` lên method nhận mật khẩu/token** làm tham số. Allure ghi mọi tham số của step vào file JSON
+  dạng plain text — kể cả khi dùng `@Param(mode = Parameter.Mode.MASKED)` (chỉ che trên giao diện).
+  Thay vào đó dùng `Allure.step("Mô tả không chứa secret", () -> ...)` như `LoginPage.loginAs`.
+- Nhập secret luôn qua `WebActions.typeSecret(...)` (che trong log, không tạo tham số step).
+- Data-driven có chứa mật khẩu → override `toString()` của object dữ liệu để **không** in mật khẩu
+  (xem `LoginCase`), vì TestNG/Allure hiển thị tham số test bằng `toString()`.
+- Page source khi fail được core tự che `value` của ô password; không tự attach `driver.getPageSource()` thô.
+
 ---
 
 ## 6. Xử lý test fail & flaky

@@ -1,0 +1,11 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- Self-tests of the framework (utils, config...). No browser, runs in seconds. -->
+<suite name="Framework Self-tests" parallel="methods" thread-count="4" verbose="1">
+    <listeners>
+        <listener class-name="com.automation.core.listeners.AllureEnvironmentListener"/>
+    </listeners>
+    <test name="Framework">
+        <groups><run><include name="framework"/></run></groups>
+        <packages><package name="com.automation.framework.*"/></packages>
+    </test>
+</suite>

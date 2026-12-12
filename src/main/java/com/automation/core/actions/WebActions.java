@@ -16,6 +16,9 @@ import org.openqa.selenium.support.ui.Select;
 import com.automation.core.driver.DriverManager;
 import com.automation.core.waits.WaitUtils;
 
+import io.qameta.allure.Allure;
+import io.qameta.allure.Step;
+
 /**
  * Element interactions with built-in waits and logging.
  * Page objects must interact with elements through this class only.
@@ -29,17 +32,20 @@ public class WebActions {
         return DriverManager.getDriver();
     }
 
+    @Step("Open {url}")
     public void open(String url) {
         LOG.info("Open URL: {}", url);
         driver().get(url);
         WaitUtils.pageLoaded();
     }
 
+    @Step("Click {locator}")
     public void click(By locator) {
         LOG.info("Click: {}", locator);
         retryOnStale(() -> WaitUtils.clickable(locator).click());
     }
 
+    @Step("Type '{text}' into {locator}")
     public void type(By locator, String text) {
         LOG.info("Type into {}: '{}'", locator, text);
         retryOnStale(() -> {
@@ -49,14 +55,18 @@ public class WebActions {
         });
     }
 
-    /** Same as {@link #type} but masks the value in logs — use for passwords and tokens. */
+    /**
+     * Same as {@link #type} but the value never reaches logs or Allure results.
+     * Deliberately NOT annotated with {@code @Step}: Allure stores every step parameter in the result
+     * JSON in plain text (even with {@code Parameter.Mode.MASKED}, which only hides it in the UI).
+     */
     public void typeSecret(By locator, String secret) {
         LOG.info("Type secret into {}: '******'", locator);
-        retryOnStale(() -> {
+        Allure.step("Type secret into " + locator, () -> retryOnStale(() -> {
             WebElement element = WaitUtils.visible(locator);
             element.clear();
             element.sendKeys(secret);
-        });
+        }));
     }
 
     public String getText(By locator) {
@@ -77,11 +87,13 @@ public class WebActions {
         return driver().findElements(locator).size();
     }
 
+    @Step("Select '{text}' in {locator}")
     public void selectByVisibleText(By locator, String text) {
         LOG.info("Select '{}' in {}", text, locator);
         new Select(WaitUtils.visible(locator)).selectByVisibleText(text);
     }
 
+    @Step("Select value '{value}' in {locator}")
     public void selectByValue(By locator, String value) {
         LOG.info("Select value '{}' in {}", value, locator);
         new Select(WaitUtils.visible(locator)).selectByValue(value);
