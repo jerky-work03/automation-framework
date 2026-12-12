@@ -4,6 +4,7 @@ Framework kiểm thử tự động dùng chung cho mọi website — Selenium 4
 
 - Kế hoạch: [PLAN.md](PLAN.md)
 - Quy tắc team: [TEAM_RULES.md](TEAM_RULES.md)
+- **Toàn bộ lệnh chạy: [COMMANDS.md](COMMANDS.md)** (suite, tham số, generic checks, Allure, debug, lỗi thường gặp)
 
 ## Yêu cầu
 - JDK 17+
@@ -25,8 +26,8 @@ mvn clean test -Dheadless=true
 # Smoke trên cả Chrome, Firefox, Edge song song
 mvn clean test -Dsuite=cross-browser
 
-# Self-test của framework (không cần trình duyệt)
-mvn clean test -Dsuite=framework
+# Self-test của framework (utils + generic checkers trên fixture server local)
+mvn clean test -Dsuite=framework -Dheadless=true
 
 # Chỉ kiểm tra code style
 mvn checkstyle:check
