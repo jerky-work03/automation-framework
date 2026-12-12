@@ -27,6 +27,7 @@
         <jackson.version>2.23.0</jackson.version>
         <poi.version>6.0.0</poi.version>
         <datafaker.version>3.0.0</datafaker.version>
+        <axe.version>4.14.1</axe.version>
 
         <!-- Plugin versions -->
         <compiler.plugin.version>3.16.0</compiler.plugin.version>
@@ -108,6 +109,19 @@
             <groupId>net.datafaker</groupId>
             <artifactId>datafaker</artifactId>
             <version>${datafaker.version}</version>
+        </dependency>
+
+        <!-- Accessibility (GEN-08). Excludes its old Selenium so ours is the only one on the classpath -->
+        <dependency>
+            <groupId>com.deque.html.axe-core</groupId>
+            <artifactId>selenium</artifactId>
+            <version>${axe.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.seleniumhq.selenium</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
     </dependencies>
 

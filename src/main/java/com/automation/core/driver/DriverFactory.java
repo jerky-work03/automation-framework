@@ -3,6 +3,7 @@ package com.automation.core.driver;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.time.Duration;
+import java.util.logging.Level;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -15,6 +16,8 @@ import org.openqa.selenium.edge.EdgeDriver;
 import org.openqa.selenium.edge.EdgeOptions;
 import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.firefox.FirefoxOptions;
+import org.openqa.selenium.logging.LogType;
+import org.openqa.selenium.logging.LoggingPreferences;
 import org.openqa.selenium.remote.RemoteWebDriver;
 
 import com.automation.core.config.ConfigKeys;
@@ -27,6 +30,10 @@ import com.automation.core.config.ConfigManager;
 public final class DriverFactory {
 
     private static final Logger LOG = LogManager.getLogger(DriverFactory.class);
+
+    /** Chromium capability that keeps the browser console log readable via driver.manage().logs(). */
+    private static final String CHROME_LOGGING_PREFS = "goog:loggingPrefs";
+    private static final String EDGE_LOGGING_PREFS = "ms:loggingPrefs";
 
     private DriverFactory() {
     }
@@ -56,6 +63,7 @@ public final class DriverFactory {
             case CHROME -> {
                 ChromeOptions options = new ChromeOptions();
                 options.addArguments("--disable-notifications", "--disable-search-engine-choice-screen");
+                options.setCapability(CHROME_LOGGING_PREFS, browserLogPrefs());
                 if (headless) {
                     options.addArguments("--headless=new");
                 }
@@ -64,6 +72,8 @@ public final class DriverFactory {
             case EDGE -> {
                 EdgeOptions options = new EdgeOptions();
                 options.addArguments("--disable-notifications");
+                options.setCapability(CHROME_LOGGING_PREFS, browserLogPrefs());
+                options.setCapability(EDGE_LOGGING_PREFS, browserLogPrefs());
                 if (headless) {
                     options.addArguments("--headless=new");
                 }
@@ -77,6 +87,13 @@ public final class DriverFactory {
                 yield options;
             }
         };
+    }
+
+    /** Captures every console entry; GEN-05 filters by level. Firefox does not support this log type. */
+    private static LoggingPreferences browserLogPrefs() {
+        LoggingPreferences prefs = new LoggingPreferences();
+        prefs.enable(LogType.BROWSER, Level.ALL);
+        return prefs;
     }
 
     private static WebDriver createLocal(BrowserType browser, Capabilities options) {

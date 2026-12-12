@@ -32,6 +32,38 @@ mvn clean test -Dsuite=framework
 mvn checkstyle:check
 ```
 
+## Generic checks (mọi website)
+
+```bash
+# 1 hoặc nhiều URL
+mvn clean test -Dsuite=generic -Dheadless=true -Dgeneric.urls=https://example.com,https://example.org
+# Từ file (filesystem hoặc classpath), mỗi dòng 1 URL, '#' là comment
+mvn clean test -Dsuite=generic -Dheadless=true -Dgeneric.urls.file=generic/urls-example.txt
+# Không truyền gì = dùng base.url của site (-Dsite=...)
+```
+
+> Chỉ chạy lên website team **được phép** kiểm thử (TEAM_RULES mục 5). Link checker gửi tối đa
+> `generic.links.threads` request song song.
+
+| Mã | Kiểm tra | Fail khi |
+|---|---|---|
+| GEN-01 | Trang tải được | HTTP ≠ 200 hoặc `<title>` rỗng |
+| GEN-02 | Thời gian tải | `loadEventEnd` > `generic.load.max.ms` (mặc định 5000) |
+| GEN-03 | Link gãy | Link trả 4xx/5xx hoặc không phản hồi (trừ `generic.links.not.broken.statuses`: 401,403,429,999) |
+| GEN-04 | Ảnh lỗi | Ảnh tải xong nhưng không hiển thị được (xác nhận lại qua HTTP) |
+| GEN-05 | Lỗi console | Có log mức SEVERE — chỉ Chrome/Edge, Firefox bị skip |
+| GEN-06 | SEO | Thiếu title / meta description, hoặc số `<h1>` ≠ 1 |
+| GEN-07 | Responsive | Có scroll ngang ở `generic.viewports` (mặc định 1920, 768, 375) — kèm ảnh mỗi viewport |
+| GEN-08 | Accessibility | axe-core có vi phạm mức `generic.a11y.fail.impacts` (mặc định critical) |
+| GEN-09 | Bảo mật | Không HTTPS hoặc thiếu header trong `generic.security.required.headers` |
+| GEN-10a | Favicon | Favicon không tải được (HTTP ≠ 200) |
+| GEN-10b | Trang 404 | URL không tồn tại không trả 404/410 (soft 404) |
+
+- Mỗi check đính kèm report (problems + notes) vào Allure; notes không làm fail test.
+- Tắt check cho 1 site: `generic.skip=GEN-05,GEN-08` trong `sites/<site>.properties`.
+- Bỏ qua lỗi console của bên thứ ba: `generic.console.ignore=optimizely|googletagmanager`.
+- Toàn bộ tham số: mục "Generic checks" trong `src/main/resources/config/default.properties`.
+
 ## Báo cáo Allure
 
 ```bash
@@ -77,16 +109,20 @@ src/main/java/com/automation/core/
   waits/     WaitUtils — explicit wait
   listeners/ FailureArtifactsListener, RetryAnalyzer/RetryTransformer, AllureEnvironmentListener
   reporting/ AllureAttachments
+src/main/java/com/automation/generic/
+             CheckResult, GenericConfig, GenericUrls, HttpProbe + 1 checker cho mỗi nhóm GEN-xx
 src/main/java/com/automation/utils/
              JsonReader, ExcelReader, FakerUtils, TestDataPaths, DataProviders
 src/test/java/com/automation/
   base/      BaseTest
-  framework/ Self-test của framework (group "framework")
+  framework/ Self-test của framework (group "framework"), fixture server local
+  generic/tests/ GenericBrowserChecksTest, GenericHttpChecksTest
   sites/<site>/pages | data | tests
 src/test/resources/
   sites/     <site>.properties
   testdata/  <site>/*.json | *.xlsx
-  testng/    smoke.xml, regression.xml, cross-browser.xml, framework.xml
+  generic/   urls-example.txt
+  testng/    smoke.xml, regression.xml, cross-browser.xml, framework.xml, generic.xml
 ```
 
 ## Thêm website mới

@@ -10,7 +10,7 @@
 | # | Mục tiêu | Đo bằng |
 |---|---|---|
 | 1 | Có framework lõi dùng lại cho bất kỳ website nào, thêm site mới không sửa core | Thêm 1 site mới trong ≤ 1 ngày |
-| 2 | Bộ **generic checks** chạy được chỉ với 1 URL | `mvn test -Dsuite=generic -DbaseUrl=<url>` chạy thành công |
+| 2 | Bộ **generic checks** chạy được chỉ với 1 URL | `mvn test -Dsuite=generic -Dgeneric.urls=<url>` chạy thành công |
 | 3 | Tự động hóa luồng nghiệp vụ chính của từng site (E2E + API) | ≥ 80% luồng P1 được tự động hóa |
 | 4 | Chạy tự động trên CI, có báo cáo trực quan | Smoke mỗi PR, regression mỗi đêm, Allure trên GitHub Pages |
 | 5 | Test ổn định | Pass rate ≥ 95%, flaky < 2% |
@@ -78,7 +78,7 @@ Automation_V0/
 │   └── utils/             # JsonReader, ExcelReader, FakerUtils, DateUtils
 ├── src/test/java/com/automation/
 │   ├── base/              # BaseTest (setup/teardown)
-│   ├── generic/           # Test chung chạy cho mọi URL
+│   ├── generic/tests/     # Test chung chạy cho mọi URL
 │   └── sites/
 │       └── <site_name>/
 │           ├── pages/
@@ -103,7 +103,7 @@ Automation_V0/
 mvn clean test -Dsite=demo_site -Denv=staging -Dbrowser=chrome -Dsuite=smoke
 
 # Generic checks cho bất kỳ URL nào
-mvn clean test -Dsuite=generic -DbaseUrl=https://example.com -Dheadless=true
+mvn clean test -Dsuite=generic -Dgeneric.urls=https://example.com -Dheadless=true
 
 # Chạy trên Selenium Grid
 mvn clean test -Dsite=demo_site -Dremote=true -DgridUrl=http://localhost:4444
@@ -154,10 +154,14 @@ allure serve target/allure-results
 - **Deliverable:** Báo cáo Allure có ảnh chụp khi fail
 
 ### Phase 3 — Generic Checks (Tuần 4–5)
-- [ ] GEN-01 → GEN-06
-- [ ] GEN-07 → GEN-10
-- [ ] Suite `generic.xml`, nhận danh sách URL từ tham số hoặc file
+- [x] GEN-01 → GEN-06 (`PageLoadChecker`, `LinkChecker`, `ImageChecker`, `ConsoleLogChecker`, `SeoChecker`)
+- [x] GEN-07 → GEN-10 (`ResponsiveChecker`, `AccessibilityChecker` (axe-core), `SecurityChecker`,
+      `FaviconAndNotFoundChecker` — GEN-10 tách 10a favicon / 10b 404)
+- [x] Suite `generic.xml`, URL từ `-Dgeneric.urls`, `-Dgeneric.urls.file` hoặc `base.url`; cấu hình/skip theo site
+- [x] Self-test `GenericCheckersSelfTest` với fixture server local: mỗi checker pass trang tốt + bắt lỗi trang xấu
 - **Deliverable:** Chạy generic checks cho 1 URL bất kỳ, có báo cáo
+- Giới hạn đã biết: GEN-05 chỉ chạy trên Chrome/Edge (Firefox bị skip); GEN-07 trên Firefox/Grid dùng resize
+  cửa sổ (màn hình desktop thường không thu nhỏ dưới ~500px, độ rộng thực tế được ghi trong report)
 
 ### Phase 4 — Site mẫu (Tuần 6)
 - [ ] Chọn 1 site demo (vd: saucedemo.com, the-internet.herokuapp.com)
@@ -169,7 +173,7 @@ allure serve target/allure-results
 ### Phase 5 — CI/CD (Tuần 7)
 - [ ] `pr-smoke.yml`: build + checkstyle + smoke (Chrome headless) khi có PR
 - [ ] `nightly-regression.yml`: cron hằng đêm, matrix Chrome/Firefox/Edge, chạy song song
-- [ ] `manual-run.yml`: `workflow_dispatch` nhập `site`, `baseUrl`, `env`, `browser`, `suite`
+- [ ] `manual-run.yml`: `workflow_dispatch` nhập `site`, `generic.urls`, `env`, `browser`, `suite`
 - [ ] Publish Allure lên GitHub Pages (giữ history)
 - [ ] Thông báo kết quả (Slack/Email) khi nightly fail
 - **Deliverable:** Pipeline xanh, link báo cáo công khai trong team
