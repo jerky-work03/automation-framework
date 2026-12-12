@@ -1,0 +1,25 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!--
+  Generic checks GEN-01..GEN-10 for any URL.
+    mvn clean test -Dsuite=generic -Dgeneric.urls=https://example.com,https://example.org
+    mvn clean test -Dsuite=generic -Dgeneric.urls.file=urls.txt
+  Only run against sites the team is allowed to test (TEAM_RULES.md section 5).
+-->
+<suite name="Generic Checks" parallel="methods" thread-count="3" data-provider-thread-count="2" verbose="1">
+    <listeners>
+        <listener class-name="com.automation.core.listeners.RetryTransformer"/>
+        <listener class-name="com.automation.core.listeners.FailureArtifactsListener"/>
+        <listener class-name="com.automation.core.listeners.AllureEnvironmentListener"/>
+    </listeners>
+    <test name="Generic">
+        <groups>
+            <run>
+                <include name="generic"/>
+                <exclude name="wip"/>
+            </run>
+        </groups>
+        <packages>
+            <package name="com.automation.generic.tests"/>
+        </packages>
+    </test>
+</suite>
