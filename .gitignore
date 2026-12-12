@@ -1,0 +1,26 @@
+# Build output
+target/
+*.class
+
+# Reports
+allure-results/
+allure-report/
+test-output/
+
+# Local config & secrets — NEVER commit
+*.local.properties
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db

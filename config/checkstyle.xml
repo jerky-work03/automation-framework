@@ -1,0 +1,83 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+        "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+        "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<!--
+  Team Checkstyle rules - see TEAM_RULES.md section 4.
+  Based on Google Java Style with 4-space indent and 120-char lines.
+-->
+<module name="Checker">
+    <property name="charset" value="UTF-8"/>
+    <property name="severity" value="error"/>
+    <property name="fileExtensions" value="java"/>
+
+    <module name="FileTabCharacter"/>
+    <module name="NewlineAtEndOfFile">
+        <property name="lineSeparator" value="lf_cr_crlf"/>
+    </module>
+    <module name="LineLength">
+        <property name="max" value="120"/>
+        <property name="ignorePattern" value="^package.*|^import.*|a href|href|http://|https://"/>
+    </module>
+
+    <module name="TreeWalker">
+        <!-- Imports -->
+        <module name="AvoidStarImport"/>
+        <module name="RedundantImport"/>
+        <module name="UnusedImports"/>
+
+        <!-- Naming (package allows snake_case site folders, e.g. demo_site) -->
+        <module name="PackageName">
+            <property name="format" value="^[a-z]+(\.[a-z][a-z0-9_]*)*$"/>
+        </module>
+        <module name="TypeName"/>
+        <module name="MethodName"/>
+        <module name="MemberName"/>
+        <module name="ParameterName"/>
+        <module name="LocalVariableName"/>
+        <module name="ConstantName"/>
+
+        <!-- Blocks -->
+        <module name="NeedBraces"/>
+        <module name="LeftCurly"/>
+        <module name="EmptyCatchBlock"/>
+        <module name="OneStatementPerLine"/>
+        <module name="MultipleVariableDeclarations"/>
+        <module name="MissingSwitchDefault"/>
+        <module name="EqualsHashCode"/>
+        <module name="SimplifyBooleanExpression"/>
+        <module name="SimplifyBooleanReturn"/>
+
+        <!-- Team bans -->
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="noThreadSleep"/>
+            <property name="format" value="Thread\.sleep\s*\("/>
+            <property name="message" value="Thread.sleep is forbidden - use WaitUtils (explicit wait)."/>
+            <property name="ignoreComments" value="true"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="noImplicitWait"/>
+            <property name="format" value="implicitlyWait\s*\("/>
+            <property name="message" value="Implicit wait is forbidden - use WaitUtils (explicit wait)."/>
+            <property name="ignoreComments" value="true"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="noSystemOut"/>
+            <property name="format" value="System\.(out|err)\.print"/>
+            <property name="message" value="Use a Log4j2 Logger instead of System.out/err."/>
+            <property name="ignoreComments" value="true"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="noPrintStackTrace"/>
+            <property name="format" value="\.printStackTrace\s*\("/>
+            <property name="message" value="Log the exception instead of printStackTrace()."/>
+            <property name="ignoreComments" value="true"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="noAbsoluteXpath"/>
+            <property name="format" value="By\.xpath\(\s*&quot;/html"/>
+            <property name="message" value="Absolute XPath is forbidden - use data-testid, id or CSS."/>
+            <property name="ignoreComments" value="true"/>
+        </module>
+    </module>
+</module>

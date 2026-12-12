@@ -1,0 +1,243 @@
+# Kế hoạch dự án: Automation Testing Framework (Java)
+
+> Framework kiểm thử tự động **dùng chung cho mọi website**: lõi (core) tái sử dụng + cấu hình/page object riêng cho từng site.
+> Repo: GitHub · CI/CD: GitHub Actions
+
+---
+
+## 1. Mục tiêu
+
+| # | Mục tiêu | Đo bằng |
+|---|---|---|
+| 1 | Có framework lõi dùng lại cho bất kỳ website nào, thêm site mới không sửa core | Thêm 1 site mới trong ≤ 1 ngày |
+| 2 | Bộ **generic checks** chạy được chỉ với 1 URL | `mvn test -Dsuite=generic -DbaseUrl=<url>` chạy thành công |
+| 3 | Tự động hóa luồng nghiệp vụ chính của từng site (E2E + API) | ≥ 80% luồng P1 được tự động hóa |
+| 4 | Chạy tự động trên CI, có báo cáo trực quan | Smoke mỗi PR, regression mỗi đêm, Allure trên GitHub Pages |
+| 5 | Test ổn định | Pass rate ≥ 95%, flaky < 2% |
+
+### Ngoài phạm vi (giai đoạn 1)
+- Load/stress test (JMeter, Gatling)
+- Penetration test chuyên sâu
+- Mobile native app (Appium)
+
+---
+
+## 2. Tech stack
+
+| Thành phần | Công cụ | Phiên bản gợi ý |
+|---|---|---|
+| Ngôn ngữ | Java | 17 LTS (hoặc 21) |
+| Build | Maven | 3.9+ |
+| Browser automation | Selenium WebDriver (Selenium Manager) | 4.x |
+| Test runner | TestNG | 7.x |
+| Assertion | AssertJ | 3.x |
+| API testing | REST Assured | 5.x |
+| Report | Allure Report | 2.x |
+| Logging | Log4j2 + SLF4J | 2.x |
+| Test data | Jackson (JSON), Apache POI (Excel), Datafaker | — |
+| Accessibility | axe-core (selenium integration) | — |
+| Grid | Selenium Grid (Docker) | 4.x |
+| Code quality | Checkstyle (Google style), Spotless | — |
+| CI/CD | GitHub Actions | — |
+
+---
+
+## 3. Kiến trúc
+
+### 3.1 Nguyên tắc
+- **Core không biết gì về site cụ thể.** Mọi thứ riêng của site nằm trong `sites/<site_name>/` và `resources/sites/<site_name>.properties`.
+- **Config-driven:** site, môi trường, trình duyệt, suite đều truyền qua tham số `-D` hoặc biến môi trường.
+- **Thread-safe:** WebDriver quản lý bằng `ThreadLocal` để chạy song song.
+- **Page Object Model** cho UI, **Service Object** cho API.
+
+### 3.2 Cấu trúc thư mục
+
+```
+Automation_V0/
+├── pom.xml
+├── PLAN.md
+├── TEAM_RULES.md
+├── README.md
+├── docker-compose.yml                 # Selenium Grid
+├── .github/
+│   ├── workflows/
+│   │   ├── pr-smoke.yml
+│   │   ├── nightly-regression.yml
+│   │   └── manual-run.yml
+│   ├── pull_request_template.md
+│   └── CODEOWNERS
+├── src/main/java/com/automation/
+│   ├── core/
+│   │   ├── config/        # ConfigManager: đọc properties theo site + env + -D override
+│   │   ├── driver/        # DriverFactory, DriverManager (ThreadLocal), BrowserType
+│   │   ├── base/          # BasePage, BaseComponent, BaseApiClient
+│   │   ├── actions/       # WebActions: click/type/select/wait có log + Allure step
+│   │   ├── waits/         # WaitUtils (explicit wait)
+│   │   └── listeners/     # TestListener, RetryAnalyzer, ScreenshotOnFailure
+│   ├── generic/           # Logic kiểm tra chung: LinkChecker, SeoChecker, ConsoleLogChecker...
+│   └── utils/             # JsonReader, ExcelReader, FakerUtils, DateUtils
+├── src/test/java/com/automation/
+│   ├── base/              # BaseTest (setup/teardown)
+│   ├── generic/           # Test chung chạy cho mọi URL
+│   └── sites/
+│       └── <site_name>/
+│           ├── pages/
+│           ├── components/
+│           ├── api/
+│           └── tests/
+└── src/test/resources/
+    ├── sites/             # <site_name>.properties, <site_name>-staging.properties
+    ├── testdata/<site_name>/
+    ├── testng/            # smoke.xml, regression.xml, generic.xml
+    ├── log4j2.xml
+    └── allure.properties
+```
+
+### 3.3 Thứ tự ưu tiên cấu hình
+`-D` tham số dòng lệnh → biến môi trường (GitHub Secrets) → `<site>-<env>.properties` → `<site>.properties` → `default.properties`
+
+### 3.4 Lệnh chạy
+
+```bash
+# Smoke cho 1 site trên staging
+mvn clean test -Dsite=demo_site -Denv=staging -Dbrowser=chrome -Dsuite=smoke
+
+# Generic checks cho bất kỳ URL nào
+mvn clean test -Dsuite=generic -DbaseUrl=https://example.com -Dheadless=true
+
+# Chạy trên Selenium Grid
+mvn clean test -Dsite=demo_site -Dremote=true -DgridUrl=http://localhost:4444
+
+# Xem báo cáo
+allure serve target/allure-results
+```
+
+---
+
+## 4. Bộ Generic Checks (chạy cho mọi website)
+
+| Mã | Kiểm tra | Tiêu chí pass |
+|---|---|---|
+| GEN-01 | Trang tải được | HTTP 200, `title` không rỗng |
+| GEN-02 | Thời gian tải | `loadEventEnd` < ngưỡng cấu hình (mặc định 5s) |
+| GEN-03 | Link gãy | Không có `<a href>` trả về 4xx/5xx |
+| GEN-04 | Ảnh lỗi | Không có `<img>` với `naturalWidth = 0` |
+| GEN-05 | Lỗi JavaScript | Không có log mức SEVERE trên console |
+| GEN-06 | SEO cơ bản | Có `title`, `meta description`, đúng 1 thẻ `h1` |
+| GEN-07 | Responsive | Không có scroll ngang ở 1920 / 768 / 375 px |
+| GEN-08 | Accessibility | Không có vi phạm axe mức `critical` |
+| GEN-09 | HTTPS & security headers | Dùng HTTPS; có `X-Content-Type-Options`, `Strict-Transport-Security` |
+| GEN-10 | Favicon & 404 page | Có favicon; URL không tồn tại trả 404 đúng |
+
+---
+
+## 5. Lộ trình triển khai
+
+### Phase 1 — Nền tảng (Tuần 1–2)
+- [x] CODEOWNERS, PR template, `.gitignore`, `.gitattributes`, `.editorconfig`, Checkstyle
+- [ ] Tạo repo GitHub, push, bật branch protection cho `main` / `develop`
+- [x] Khởi tạo Maven project, `pom.xml` (surefire, checkstyle; allure thêm ở Phase 2)
+- [x] `ConfigManager` đọc config theo site/env, hỗ trợ override
+- [x] `DriverFactory` (Chrome, Firefox, Edge; local/remote; headless) + `DriverManager` ThreadLocal
+- [x] `BasePage`, `BaseComponent`, `WebActions`, `WaitUtils`, `BaseTest`
+- [x] Test mẫu `demo_site/LoginTest` (3 test)
+- [x] Chạy pass trên local: smoke trên Chrome + Firefox + Edge, regression trên Chrome (JDK 17, Maven 3.9.9)
+- **Deliverable:** `mvn test` chạy được 1 test mẫu trên 3 trình duyệt
+
+### Phase 2 — Báo cáo & tiện ích (Tuần 3)
+- [ ] Log4j2, Allure (step, attachment, environment)
+- [ ] `TestListener`: chụp screenshot + page source khi fail
+- [ ] `RetryAnalyzer` (tối đa 1 lần retry, chỉ bật trên CI)
+- [ ] `JsonReader`, `ExcelReader`, `FakerUtils`, TestNG `@DataProvider`
+- **Deliverable:** Báo cáo Allure có ảnh chụp khi fail
+
+### Phase 3 — Generic Checks (Tuần 4–5)
+- [ ] GEN-01 → GEN-06
+- [ ] GEN-07 → GEN-10
+- [ ] Suite `generic.xml`, nhận danh sách URL từ tham số hoặc file
+- **Deliverable:** Chạy generic checks cho 1 URL bất kỳ, có báo cáo
+
+### Phase 4 — Site mẫu (Tuần 6)
+- [ ] Chọn 1 site demo (vd: saucedemo.com, the-internet.herokuapp.com)
+- [ ] Page objects + 10–15 test E2E (login, CRUD, checkout…)
+- [ ] API tests bằng REST Assured (vd: reqres.in / restful-booker)
+- [ ] Viết hướng dẫn **"Thêm website mới"** trong README
+- **Deliverable:** Site mẫu làm template cho các site sau
+
+### Phase 5 — CI/CD (Tuần 7)
+- [ ] `pr-smoke.yml`: build + checkstyle + smoke (Chrome headless) khi có PR
+- [ ] `nightly-regression.yml`: cron hằng đêm, matrix Chrome/Firefox/Edge, chạy song song
+- [ ] `manual-run.yml`: `workflow_dispatch` nhập `site`, `baseUrl`, `env`, `browser`, `suite`
+- [ ] Publish Allure lên GitHub Pages (giữ history)
+- [ ] Thông báo kết quả (Slack/Email) khi nightly fail
+- **Deliverable:** Pipeline xanh, link báo cáo công khai trong team
+
+### Phase 6 — Ổn định & mở rộng (Tuần 8+)
+- [ ] Selenium Grid bằng Docker Compose
+- [ ] Rà soát flaky test, tối ưu thời gian chạy
+- [ ] Visual regression (tùy chọn)
+- [ ] Release **v1.0**
+- **Deliverable:** Framework v1.0 + tài liệu đầy đủ
+
+---
+
+## 6. CI/CD trên GitHub Actions
+
+| Workflow | Trigger | Nội dung | Thời gian mục tiêu |
+|---|---|---|---|
+| `pr-smoke.yml` | `pull_request` → `main`, `develop` | Compile, Checkstyle, smoke tests | < 10 phút |
+| `nightly-regression.yml` | `schedule` (01:00 GMT+7) | Full regression, matrix 3 browser | < 45 phút |
+| `manual-run.yml` | `workflow_dispatch` | Chạy theo tham số người dùng nhập | Tùy suite |
+
+- Secrets (tài khoản, token, URL nội bộ) lưu trong **GitHub Secrets / Environments**, không commit.
+- Artifact: `allure-results`, screenshot, log — giữ 14 ngày.
+- PR chỉ được merge khi `pr-smoke` xanh.
+
+---
+
+## 7. Vai trò
+
+| Vai trò | Trách nhiệm |
+|---|---|
+| Automation Lead | Kiến trúc core, review PR core, quyết định kỹ thuật, quản lý CI |
+| Automation Engineer | Viết page object, test case, generic checks, sửa flaky |
+| Manual QA / BA | Cung cấp test case thủ công, ưu tiên luồng, xác nhận kết quả |
+| Developer (phối hợp) | Thêm `data-testid`, cung cấp môi trường & tài khoản test |
+
+---
+
+## 8. KPI
+
+| Chỉ số | Mục tiêu |
+|---|---|
+| Độ bao phủ luồng P1 | ≥ 80% |
+| Pass rate (không tính bug thật) | ≥ 95% |
+| Tỷ lệ flaky | < 2% |
+| Thời gian smoke | < 10 phút |
+| Thời gian regression | < 45 phút |
+| Thời gian thêm 1 site mới (khung cơ bản) | ≤ 1 ngày |
+
+---
+
+## 9. Rủi ro & giảm thiểu
+
+| Rủi ro | Mức độ | Giảm thiểu |
+|---|---|---|
+| UI thay đổi liên tục, locator gãy | Cao | POM, ưu tiên `data-testid`, locator tập trung 1 chỗ |
+| Flaky test | Cao | Explicit wait, test độc lập, retry 1 lần chỉ trên CI, theo dõi flaky hàng tuần |
+| Môi trường test chập chờn | Trung bình | Health-check trước khi chạy, tách lỗi môi trường khỏi lỗi sản phẩm |
+| Dữ liệu test xung đột khi chạy song song | Trung bình | Sinh dữ liệu riêng mỗi test (Faker/API), dọn dẹp sau test |
+| Generic checks báo sai trên site đặc thù (captcha, auth) | Trung bình | Cho phép cấu hình bỏ qua/whitelist theo site |
+| Lộ thông tin đăng nhập | Cao | GitHub Secrets, `.gitignore` file cấu hình local, review PR |
+
+---
+
+## 10. Definition of Done
+
+Một test / tính năng được coi là **Done** khi:
+1. Code tuân thủ [TEAM_RULES.md](TEAM_RULES.md) và pass Checkstyle
+2. Chạy pass ổn định **3 lần liên tiếp** ở local và pass trên CI
+3. Chạy được song song, không phụ thuộc test khác
+4. Có Allure step/description rõ ràng, gắn đúng group (`smoke`/`regression`/`generic`)
+5. Được ít nhất **1 người review** và approve
+6. Cập nhật tài liệu nếu thay đổi core hoặc cách chạy

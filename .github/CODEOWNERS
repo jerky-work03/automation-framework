@@ -1,0 +1,10 @@
+# Automation Lead: @jerky-work03 (đổi sang team khi có thêm thành viên).
+# Mọi thay đổi trong core, cấu hình build và CI cần Lead approve (TEAM_RULES.md mục 2.3).
+
+/src/main/java/com/automation/core/      @jerky-work03
+/src/main/java/com/automation/generic/   @jerky-work03
+/src/main/resources/config/              @jerky-work03
+/pom.xml                                 @jerky-work03
+/config/                                 @jerky-work03
+/.github/                                @jerky-work03
+/TEAM_RULES.md                           @jerky-work03

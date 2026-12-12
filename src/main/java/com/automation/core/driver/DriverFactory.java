@@ -1,0 +1,109 @@
+package com.automation.core.driver;
+
+import java.net.MalformedURLException;
+import java.net.URI;
+import java.time.Duration;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.openqa.selenium.Capabilities;
+import org.openqa.selenium.Dimension;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.edge.EdgeDriver;
+import org.openqa.selenium.edge.EdgeOptions;
+import org.openqa.selenium.firefox.FirefoxDriver;
+import org.openqa.selenium.firefox.FirefoxOptions;
+import org.openqa.selenium.remote.RemoteWebDriver;
+
+import com.automation.core.config.ConfigKeys;
+import com.automation.core.config.ConfigManager;
+
+/**
+ * Creates WebDriver instances (local or remote) from configuration.
+ * Drivers are resolved automatically by Selenium Manager — no manual driver download needed.
+ */
+public final class DriverFactory {
+
+    private static final Logger LOG = LogManager.getLogger(DriverFactory.class);
+
+    private DriverFactory() {
+    }
+
+    /** Creates a driver for the browser defined in config ({@code browser}). */
+    public static WebDriver createDriver() {
+        return createDriver(BrowserType.from(ConfigManager.getInstance().get(ConfigKeys.BROWSER)));
+    }
+
+    public static WebDriver createDriver(BrowserType browser) {
+        ConfigManager config = ConfigManager.getInstance();
+        boolean headless = config.getBoolean(ConfigKeys.HEADLESS, false);
+        boolean remote = config.getBoolean(ConfigKeys.REMOTE, false);
+
+        Capabilities options = buildOptions(browser, headless);
+        LOG.info("Starting {} (headless={}, remote={})", browser, headless, remote);
+
+        WebDriver driver = remote ? createRemote(options, config.getRequired(ConfigKeys.GRID_URL))
+                : createLocal(browser, options);
+
+        configure(driver, config);
+        return driver;
+    }
+
+    private static Capabilities buildOptions(BrowserType browser, boolean headless) {
+        return switch (browser) {
+            case CHROME -> {
+                ChromeOptions options = new ChromeOptions();
+                options.addArguments("--disable-notifications", "--disable-search-engine-choice-screen");
+                if (headless) {
+                    options.addArguments("--headless=new");
+                }
+                yield options;
+            }
+            case EDGE -> {
+                EdgeOptions options = new EdgeOptions();
+                options.addArguments("--disable-notifications");
+                if (headless) {
+                    options.addArguments("--headless=new");
+                }
+                yield options;
+            }
+            case FIREFOX -> {
+                FirefoxOptions options = new FirefoxOptions();
+                if (headless) {
+                    options.addArguments("-headless");
+                }
+                yield options;
+            }
+        };
+    }
+
+    private static WebDriver createLocal(BrowserType browser, Capabilities options) {
+        return switch (browser) {
+            case CHROME -> new ChromeDriver((ChromeOptions) options);
+            case EDGE -> new EdgeDriver((EdgeOptions) options);
+            case FIREFOX -> new FirefoxDriver((FirefoxOptions) options);
+        };
+    }
+
+    private static WebDriver createRemote(Capabilities options, String gridUrl) {
+        try {
+            return new RemoteWebDriver(URI.create(gridUrl).toURL(), options);
+        } catch (MalformedURLException | IllegalArgumentException e) {
+            throw new IllegalStateException("Invalid grid.url: " + gridUrl, e);
+        }
+    }
+
+    private static void configure(WebDriver driver, ConfigManager config) {
+        WebDriver.Timeouts timeouts = driver.manage().timeouts();
+        // Implicit wait is intentionally NOT set (team rule: explicit waits only).
+        timeouts.pageLoadTimeout(Duration.ofSeconds(config.getInt(ConfigKeys.TIMEOUT_PAGE_LOAD, 30)));
+        timeouts.scriptTimeout(Duration.ofSeconds(config.getInt(ConfigKeys.TIMEOUT_SCRIPT, 30)));
+
+        int width = config.getInt(ConfigKeys.WINDOW_WIDTH, 1920);
+        int height = config.getInt(ConfigKeys.WINDOW_HEIGHT, 1080);
+        driver.manage().window().setSize(new Dimension(width, height));
+        LOG.debug("Window size set to {}x{}", width, height);
+    }
+}

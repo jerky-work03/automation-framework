@@ -1,0 +1,15 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="Regression Suite" parallel="methods" thread-count="4" verbose="1">
+    <test name="Regression">
+        <groups>
+            <run>
+                <include name="regression"/>
+                <exclude name="wip"/>
+                <exclude name="known-issue"/>
+            </run>
+        </groups>
+        <packages>
+            <package name="com.automation.sites.*"/>
+        </packages>
+    </test>
+</suite>

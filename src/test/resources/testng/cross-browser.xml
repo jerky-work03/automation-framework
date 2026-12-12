@@ -1,0 +1,20 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- Runs the smoke group on Chrome, Firefox and Edge in parallel.
+     Do not pass -Dbrowser with this suite: it would override the per-test parameter. -->
+<suite name="Cross-browser Smoke" parallel="tests" thread-count="3" verbose="1">
+    <test name="Chrome">
+        <parameter name="browser" value="chrome"/>
+        <groups><run><include name="smoke"/></run></groups>
+        <packages><package name="com.automation.sites.*"/></packages>
+    </test>
+    <test name="Firefox">
+        <parameter name="browser" value="firefox"/>
+        <groups><run><include name="smoke"/></run></groups>
+        <packages><package name="com.automation.sites.*"/></packages>
+    </test>
+    <test name="Edge">
+        <parameter name="browser" value="edge"/>
+        <groups><run><include name="smoke"/></run></groups>
+        <packages><package name="com.automation.sites.*"/></packages>
+    </test>
+</suite>
