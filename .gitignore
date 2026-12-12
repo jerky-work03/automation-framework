@@ -24,3 +24,6 @@ test-output/
 # OS
 .DS_Store
 Thumbs.db
+
+# Allure 3 tooling (Node + CLI, ~165 MB) and local report history
+.allure/

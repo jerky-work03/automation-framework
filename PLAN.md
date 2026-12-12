@@ -32,7 +32,7 @@
 | Test runner | TestNG | 7.x |
 | Assertion | AssertJ | 3.x |
 | API testing | REST Assured | 5.x |
-| Report | Allure Report | 2.x |
+| Report | Allure Report | 3.x |
 | Logging | Log4j2 + SLF4J | 2.x |
 | Test data | Jackson (JSON), Apache POI (Excel), Datafaker | — |
 | Accessibility | axe-core (selenium integration) | — |
@@ -135,7 +135,8 @@ allure serve target/allure-results
 
 ### Phase 1 — Nền tảng (Tuần 1–2)
 - [x] CODEOWNERS, PR template, `.gitignore`, `.gitattributes`, `.editorconfig`, Checkstyle
-- [ ] Tạo repo GitHub, push, bật branch protection cho `main` / `develop`
+- [x] Tạo repo GitHub (private) `jerky-work03/automation-framework`, push `main` + `develop`
+- [ ] ~~Branch protection~~ — không khả dụng cho repo private trên gói Free; team tự tuân thủ quy trình PR
 - [x] Khởi tạo Maven project, `pom.xml` (surefire, checkstyle; allure thêm ở Phase 2)
 - [x] `ConfigManager` đọc config theo site/env, hỗ trợ override
 - [x] `DriverFactory` (Chrome, Firefox, Edge; local/remote; headless) + `DriverManager` ThreadLocal
@@ -145,10 +146,11 @@ allure serve target/allure-results
 - **Deliverable:** `mvn test` chạy được 1 test mẫu trên 3 trình duyệt
 
 ### Phase 2 — Báo cáo & tiện ích (Tuần 3)
-- [ ] Log4j2, Allure (step, attachment, environment)
-- [ ] `TestListener`: chụp screenshot + page source khi fail
-- [ ] `RetryAnalyzer` (tối đa 1 lần retry, chỉ bật trên CI)
-- [ ] `JsonReader`, `ExcelReader`, `FakerUtils`, TestNG `@DataProvider`
+- [x] Log4j2, Allure 3 (step, attachment, environment) + `allure-maven` (`allure:serve` / `allure:report`)
+- [x] `FailureArtifactsListener`: screenshot + URL + page source (đã che mật khẩu) khi fail
+- [x] `RetryAnalyzer` + `RetryTransformer` (tự động 1 lần trên CI, 0 ở local)
+- [x] `JsonReader`, `ExcelReader`, `FakerUtils`, `TestDataPaths`, data-driven `LoginTest` từ JSON
+- [x] Suite `framework.xml`: self-test cho utils (không cần trình duyệt)
 - **Deliverable:** Báo cáo Allure có ảnh chụp khi fail
 
 ### Phase 3 — Generic Checks (Tuần 4–5)

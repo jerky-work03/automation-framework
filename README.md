@@ -25,9 +25,32 @@ mvn clean test -Dheadless=true
 # Smoke trên cả Chrome, Firefox, Edge song song
 mvn clean test -Dsuite=cross-browser
 
+# Self-test của framework (không cần trình duyệt)
+mvn clean test -Dsuite=framework
+
 # Chỉ kiểm tra code style
 mvn checkstyle:check
 ```
+
+## Báo cáo Allure
+
+```bash
+mvn clean test -Dsuite=regression      # sinh kết quả vào target/allure-results
+mvn allure:serve                       # mở báo cáo trên trình duyệt
+mvn allure:report                      # hoặc sinh HTML tĩnh: target/site/allure-maven-plugin/index.html
+```
+- Lần đầu chạy, plugin tự tải Node.js + Allure 3 CLI vào thư mục `.allure/` (~165 MB, đã git-ignore). Lịch sử
+  các lần chạy cũng lưu ở `.allure/history`.
+- Khi test fail: tự động đính kèm **screenshot, URL, page source** (đã che mật khẩu).
+- Mỗi thao tác trong `WebActions` / Page Object hiện thành một step.
+- Tab Environment: site, env, browser, base URL, Java, OS.
+
+## Retry & dữ liệu test
+- `retry.count` để trống = tự động: **1 lần trên CI** (`CI=true`), **0 ở local**. Ép giá trị: `-Dretry.count=1`.
+- JSON: `JsonReader.readList(TestDataPaths.forCurrentSite("login-data.json"), LoginCase.class)` →
+  dùng `JsonReader.toDataProvider(...)` cho `@DataProvider`.
+- Excel: `ExcelReader.readSheet("testdata/<site>/file.xlsx", "Sheet1")` → `List<Map<header, value>>`.
+- Dữ liệu ngẫu nhiên: `FakerUtils.uniqueEmail()`, `username()`, `strongPassword()`...
 
 | Tham số | Mặc định | Ý nghĩa |
 |---|---|---|
@@ -52,12 +75,18 @@ src/main/java/com/automation/core/
   base/      BasePage, BaseComponent
   actions/   WebActions — mọi thao tác element đi qua đây
   waits/     WaitUtils — explicit wait
+  listeners/ FailureArtifactsListener, RetryAnalyzer/RetryTransformer, AllureEnvironmentListener
+  reporting/ AllureAttachments
+src/main/java/com/automation/utils/
+             JsonReader, ExcelReader, FakerUtils, TestDataPaths, DataProviders
 src/test/java/com/automation/
   base/      BaseTest
-  sites/<site>/pages | tests
+  framework/ Self-test của framework (group "framework")
+  sites/<site>/pages | data | tests
 src/test/resources/
   sites/     <site>.properties
-  testng/    smoke.xml, regression.xml, cross-browser.xml
+  testdata/  <site>/*.json | *.xlsx
+  testng/    smoke.xml, regression.xml, cross-browser.xml, framework.xml
 ```
 
 ## Thêm website mới
