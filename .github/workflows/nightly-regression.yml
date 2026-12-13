@@ -1,4 +1,5 @@
-# Full regression every night at 01:00 Vietnam time (18:00 UTC), UI on 3 browsers + API.
+# Full regression every night at 01:00 Vietnam time (18:00 UTC), UI on 3 browsers + API,
+# plus cross-browser smoke through Selenium Grid (docker-compose.yml).
 #
 # NOTE: GitHub only runs `schedule` and `workflow_dispatch` for workflows present on the DEFAULT
 # branch (main), so this works after the first release of develop into main.
@@ -9,6 +10,8 @@ on:
   schedule:
     - cron: '0 18 * * *'
   workflow_dispatch:
+  pull_request:  # TEMP: validate grid on PR, removed before merge
+    branches: [develop]
 
 permissions:
   contents: read
@@ -23,17 +26,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { site: demo_site,      browser: chrome }
-          - { site: demo_site,      browser: firefox }
-          - { site: demo_site,      browser: edge }
-          - { site: restful_booker, browser: chrome }
+          - { site: demo_site,      suite: regression,    browser: chrome,  grid: false, name: demo_site-chrome }
+          - { site: demo_site,      suite: regression,    browser: firefox, grid: false, name: demo_site-firefox }
+          - { site: demo_site,      suite: regression,    browser: edge,    grid: false, name: demo_site-edge }
+          - { site: restful_booker, suite: regression,    browser: chrome,  grid: false, name: restful_booker }
+          # Smoke on Chrome + Firefox + Edge through Selenium Grid (docker-compose.yml)
+          - { site: demo_site,      suite: cross-browser, browser: chrome,  grid: true,  name: grid-cross-browser }
     uses: ./.github/workflows/run-tests.yml
     with:
       site: ${{ matrix.site }}
-      suite: regression
+      suite: ${{ matrix.suite }}
       browser: ${{ matrix.browser }}
-      ref: develop
-      artifact-name: nightly-${{ matrix.site }}-${{ matrix.browser }}
+      grid: ${{ matrix.grid }}
+      ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'develop' }}  # TEMP
+      artifact-name: nightly-${{ matrix.name }}
     secrets: inherit
 
   # Slack message when anything failed. Set repository secret SLACK_WEBHOOK_URL (Incoming Webhook)

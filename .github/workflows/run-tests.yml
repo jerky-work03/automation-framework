@@ -27,6 +27,10 @@ on:
         description: Git ref to test (empty = the ref that triggered the run)
         type: string
         default: ''
+      grid:
+        description: Run on Selenium Grid started from docker-compose.yml instead of local browsers
+        type: boolean
+        default: false
       artifact-name:
         description: Unique suffix for uploaded artifacts (matrix jobs must differ)
         type: string
@@ -37,7 +41,7 @@ permissions:
 
 jobs:
   test:
-    name: ${{ inputs.suite }} / ${{ inputs.site }} / ${{ inputs.browser }}
+    name: ${{ inputs.suite }} / ${{ inputs.site }} / ${{ inputs.browser }}${{ inputs.grid && ' / grid' || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -73,6 +77,12 @@ jobs:
             echo "::error::No src/test/resources/sites/$SITE.properties - unknown site '$SITE'"; exit 1
           fi
 
+      - name: Start Selenium Grid
+        if: inputs.grid
+        run: |
+          docker compose up -d --wait --wait-timeout 300
+          curl -s http://localhost:4444/status | jq '{ready: .value.ready, nodes: [.value.nodes[] | {browser: .slots[0].stereotype.browserName, slots: (.slots | length)}]}'
+
       - name: Run tests
         id: tests
         env:
@@ -81,6 +91,7 @@ jobs:
           BROWSER: ${{ inputs.browser }}
           TEST_ENV: ${{ inputs.env }}
           GENERIC_URLS_INPUT: ${{ inputs.generic-urls }}
+          USE_GRID: ${{ inputs.grid }}
           # Ubuntu 24 AppArmor blocks the Chromium sandbox (Edge exits at start); /dev/shm is small on runners
           CHROMIUM_ARGS: --no-sandbox,--disable-dev-shm-usage
           # Site credentials: map repository/environment secrets here, e.g.
@@ -90,6 +101,9 @@ jobs:
           args=(-B clean test "-Dsuite=$SUITE" "-Dsite=$SITE" "-Dbrowser=$BROWSER" "-Denv=$TEST_ENV" -Dheadless=true)
           if [[ -n "$GENERIC_URLS_INPUT" ]]; then
             args+=("-Dgeneric.urls=$GENERIC_URLS_INPUT")
+          fi
+          if [[ "$USE_GRID" == true ]]; then
+            args+=(-Dremote=true -Dgrid.url=http://localhost:4444)
           fi
           mvn "${args[@]}"
 
@@ -142,6 +156,13 @@ jobs:
           path: target/allure-results
           retention-days: 14
 
+      - name: Grid logs
+        if: failure() && inputs.grid
+        run: |
+          mkdir -p target/logs
+          docker compose ps -a
+          docker compose logs --no-color > target/logs/selenium-grid.log 2>&1
+
       - name: Upload logs
         if: failure()
         uses: actions/upload-artifact@v7
@@ -152,3 +173,7 @@ jobs:
             target/surefire-reports
           retention-days: 7
           if-no-files-found: ignore
+
+      - name: Stop Selenium Grid
+        if: always() && inputs.grid
+        run: docker compose down
