@@ -186,7 +186,7 @@ allure serve target/allure-results
 - [x] Selenium Grid bằng Docker Compose (`docker-compose.yml`; nightly chạy cross-browser qua Grid)
 - [x] Rà soát flaky test, tối ưu thời gian chạy: quét 11 lần chạy CI, chỉ 1 test phải retry (menu logout, đã sửa); Firefox khởi động chậm (~8 s local, ~21 s trên CI) là giới hạn của trình duyệt, giữ nguyên "mỗi test 1 trình duyệt mới" để test độc lập
 - [ ] Visual regression (tùy chọn)
-- [ ] Release **v1.0**
+- [x] Release **v1.0** — tag `v1.0.0` trên `main` (2026-12-13), ghi chú trong CHANGELOG.md
 - **Deliverable:** Framework v1.0 + tài liệu đầy đủ
 
 ---

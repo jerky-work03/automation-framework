@@ -2,6 +2,8 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
+## [Unreleased]
+
 ## [1.0.0] - 2026-12-13
 
 First stable release: a Java 17 / Selenium 4 / TestNG framework for testing any website, UI and API.
