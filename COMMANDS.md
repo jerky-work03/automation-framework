@@ -67,6 +67,7 @@ mvn clean test -Dsuite=regression -Dsite=demo_site -Denv=staging -Dbrowser=edge 
 | `-Dbase.url=` | per site | Override the site's root URL |
 | `-Dpage.load.strategy=` | `eager` | `eager` = continue at DOM ready (page objects wait for their own elements); `normal` = wait for every resource |
 | `-Dretry.count=` | auto | Empty = 1 on CI, 0 locally. `-Dretry.count=1` to force a retry locally |
+| `-Dchromium.args=` | empty | Extra Chrome/Edge arguments, comma-separated. CI sets `--no-sandbox,--disable-dev-shm-usage` (Edge on Ubuntu) |
 | `-Dremote=true -Dgrid.url=` | `false` | Run on Selenium Grid, e.g. `http://localhost:4444` |
 
 > Every config key can be overridden with `-Dkey=value` or an environment variable `KEY_NAME`
