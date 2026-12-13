@@ -1,0 +1,65 @@
+# Selenium Grid: 1 hub + Chrome, Firefox, Edge nodes.
+#
+#   docker compose up -d --wait                      # start (waits until healthy)
+#   mvn clean test -Dremote=true -Dgrid.url=http://localhost:4444 -Dbrowser=firefox
+#   docker compose down                              # stop
+#
+# Grid UI: http://localhost:4444/ui   Live view of a session (noVNC, password: secret):
+#   Chrome http://localhost:7900  Firefox http://localhost:7901  Edge http://localhost:7902
+#
+# Keep the image tag on the same Selenium version as pom.xml (selenium.version).
+# Override without editing: GRID_TAG=4.56.0-20270101 docker compose up -d
+# Parallel sessions per node: NODE_MAX_SESSIONS=4 docker compose up -d  (each browser needs ~1 GB RAM)
+
+x-node: &node
+  shm_size: 2gb                      # browsers crash with the default 64 MB /dev/shm
+  depends_on:
+    hub:
+      condition: service_healthy
+  environment: &node-env
+    SE_EVENT_BUS_HOST: hub
+    SE_EVENT_BUS_PUBLISH_PORT: 4442
+    SE_EVENT_BUS_SUBSCRIBE_PORT: 4443
+    SE_NODE_MAX_SESSIONS: ${NODE_MAX_SESSIONS:-2}
+    SE_NODE_OVERRIDE_MAX_SESSIONS: "true"
+    SE_NODE_SESSION_TIMEOUT: 300     # free a session left open by a killed test run after 5 min
+  healthcheck:
+    test: ["CMD-SHELL", "curl -sf http://localhost:5555/status | grep -q '\"ready\": *true'"]
+    interval: 5s
+    timeout: 5s
+    retries: 24
+  restart: unless-stopped
+
+services:
+  hub:
+    image: selenium/hub:${GRID_TAG:-4.55.0-20261212}
+    ports:
+      - "4442:4442"
+      - "4443:4443"
+      - "4444:4444"
+    environment:
+      SE_SESSION_REQUEST_TIMEOUT: 300  # queued tests wait up to 5 min for a free browser
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:4444/status"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+    restart: unless-stopped
+
+  chrome:
+    <<: *node
+    image: selenium/node-chrome:${GRID_TAG:-4.55.0-20261212}
+    ports:
+      - "7900:7900"
+
+  firefox:
+    <<: *node
+    image: selenium/node-firefox:${GRID_TAG:-4.55.0-20261212}
+    ports:
+      - "7901:7900"
+
+  edge:
+    <<: *node
+    image: selenium/node-edge:${GRID_TAG:-4.55.0-20261212}
+    ports:
+      - "7902:7900"

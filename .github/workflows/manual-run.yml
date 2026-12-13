@@ -24,6 +24,10 @@ on:
         description: Environment (reads sites/<site>-<env>.properties if present)
         type: string
         default: staging
+      grid:
+        description: Run on Selenium Grid (docker-compose.yml) instead of local browsers
+        type: boolean
+        default: false
       generic_urls:
         description: Only for suite=generic - comma-separated URLs you are ALLOWED to test (empty = site base.url)
         type: string
@@ -41,5 +45,6 @@ jobs:
       browser: ${{ inputs.browser }}
       env: ${{ inputs.env }}
       generic-urls: ${{ inputs.generic_urls }}
+      grid: ${{ inputs.grid }}
       artifact-name: manual-${{ github.run_number }}
     secrets: inherit

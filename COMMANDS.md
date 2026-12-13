@@ -215,6 +215,22 @@ Details (artifacts, Slack, GitHub Pages, secrets): README.md > **CI (GitHub Acti
 
 ---
 
+## 8b. Selenium Grid (Docker)
+
+```bash
+docker compose up -d --wait                       # start hub + Chrome/Firefox/Edge nodes
+docker compose ps                                 # all services should be "healthy"
+mvn clean test -Dremote=true -Dgrid.url=http://localhost:4444 -Dbrowser=edge
+mvn clean test -Dremote=true -Dgrid.url=http://localhost:4444 -Dsuite=cross-browser
+docker compose logs -f firefox                    # node logs
+docker compose down                               # stop and remove
+```
+
+Grid UI: http://localhost:4444/ui. Live view: http://localhost:7900 (Chrome), :7901 (Firefox), :7902 (Edge), password `secret`.
+On CI: `gh workflow run manual-run.yml --ref develop -f suite=cross-browser -f grid=true`
+
+---
+
 ## 9. Common problems
 
 | Symptom | Cause / fix |

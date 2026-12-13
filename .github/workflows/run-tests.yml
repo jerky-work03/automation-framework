@@ -27,6 +27,10 @@ on:
         description: Git ref to test (empty = the ref that triggered the run)
         type: string
         default: ''
+      grid:
+        description: Run on Selenium Grid started from docker-compose.yml instead of local browsers
+        type: boolean
+        default: false
       artifact-name:
         description: Unique suffix for uploaded artifacts (matrix jobs must differ)
         type: string
@@ -37,7 +41,7 @@ permissions:
 
 jobs:
   test:
-    name: ${{ inputs.suite }} / ${{ inputs.site }} / ${{ inputs.browser }}
+    name: ${{ inputs.suite }} / ${{ inputs.site }} / ${{ inputs.browser }}${{ inputs.grid && ' / grid' || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -68,10 +72,19 @@ jobs:
           [[ "$SITE" =~ ^[a-z0-9_]+$ ]]      || { echo "::error::Invalid site '$SITE'"; exit 1; }
           [[ "$TEST_ENV" =~ ^[a-z0-9_-]+$ ]] || { echo "::error::Invalid env '$TEST_ENV'"; exit 1; }
           [[ -f "src/test/resources/testng/$SUITE.xml" ]] || { echo "::error::Unknown suite '$SUITE'"; exit 1; }
-          [[ "$BROWSER" =~ ^(chrome|firefox|edge)$ ]] || { echo "::error::Invalid browser '$BROWSER'"; exit 1; }
+          [[ "$BROWSER" =~ ^(chrome|firefox|edge|all)$ ]] || { echo "::error::Invalid browser '$BROWSER'"; exit 1; }
+          if [[ "$BROWSER" == all && "$SUITE" != cross-browser ]]; then
+            echo "::error::browser=all only works with suite=cross-browser"; exit 1
+          fi
           if [[ "$SUITE" != generic && "$SUITE" != framework && ! -f "src/test/resources/sites/$SITE.properties" ]]; then
             echo "::error::No src/test/resources/sites/$SITE.properties - unknown site '$SITE'"; exit 1
           fi
+
+      - name: Start Selenium Grid
+        if: inputs.grid
+        run: |
+          docker compose up -d --wait --wait-timeout 300
+          curl -s http://localhost:4444/status | jq '{ready: .value.ready, nodes: [.value.nodes[] | {browser: .slots[0].stereotype.browserName, slots: (.slots | length)}]}'
 
       - name: Run tests
         id: tests
@@ -81,15 +94,23 @@ jobs:
           BROWSER: ${{ inputs.browser }}
           TEST_ENV: ${{ inputs.env }}
           GENERIC_URLS_INPUT: ${{ inputs.generic-urls }}
+          USE_GRID: ${{ inputs.grid }}
           # Ubuntu 24 AppArmor blocks the Chromium sandbox (Edge exits at start); /dev/shm is small on runners
           CHROMIUM_ARGS: --no-sandbox,--disable-dev-shm-usage
           # Site credentials: map repository/environment secrets here, e.g.
           # MY_SITE_PASSWORD: ${{ secrets.MY_SITE_PASSWORD }}
           # (ConfigManager reads env var MY_SITE_PASSWORD for key my.site.password)
         run: |
-          args=(-B clean test "-Dsuite=$SUITE" "-Dsite=$SITE" "-Dbrowser=$BROWSER" "-Denv=$TEST_ENV" -Dheadless=true)
+          args=(-B clean test "-Dsuite=$SUITE" "-Dsite=$SITE" "-Denv=$TEST_ENV" -Dheadless=true)
+          # cross-browser sets the browser per <test> in its XML; -Dbrowser would override all of them
+          if [[ "$SUITE" != cross-browser ]]; then
+            args+=("-Dbrowser=$BROWSER")
+          fi
           if [[ -n "$GENERIC_URLS_INPUT" ]]; then
             args+=("-Dgeneric.urls=$GENERIC_URLS_INPUT")
+          fi
+          if [[ "$USE_GRID" == true ]]; then
+            args+=(-Dremote=true -Dgrid.url=http://localhost:4444)
           fi
           mvn "${args[@]}"
 
@@ -142,6 +163,13 @@ jobs:
           path: target/allure-results
           retention-days: 14
 
+      - name: Grid logs
+        if: failure() && inputs.grid
+        run: |
+          mkdir -p target/logs
+          docker compose ps -a
+          docker compose logs --no-color > target/logs/selenium-grid.log 2>&1
+
       - name: Upload logs
         if: failure()
         uses: actions/upload-artifact@v7
@@ -152,3 +180,7 @@ jobs:
             target/surefire-reports
           retention-days: 7
           if-no-files-found: ignore
+
+      - name: Stop Selenium Grid
+        if: always() && inputs.grid
+        run: docker compose down
