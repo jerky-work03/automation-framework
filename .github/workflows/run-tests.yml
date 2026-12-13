@@ -81,6 +81,8 @@ jobs:
           BROWSER: ${{ inputs.browser }}
           TEST_ENV: ${{ inputs.env }}
           GENERIC_URLS_INPUT: ${{ inputs.generic-urls }}
+          # Ubuntu 24 AppArmor blocks the Chromium sandbox (Edge exits at start); /dev/shm is small on runners
+          CHROMIUM_ARGS: --no-sandbox,--disable-dev-shm-usage
           # Site credentials: map repository/environment secrets here, e.g.
           # MY_SITE_PASSWORD: ${{ secrets.MY_SITE_PASSWORD }}
           # (ConfigManager reads env var MY_SITE_PASSWORD for key my.site.password)
