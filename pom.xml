@@ -28,6 +28,7 @@
         <poi.version>6.0.0</poi.version>
         <datafaker.version>3.0.0</datafaker.version>
         <axe.version>4.14.1</axe.version>
+        <rest.assured.version>7.0.0</rest.assured.version>
 
         <!-- Plugin versions -->
         <compiler.plugin.version>3.16.0</compiler.plugin.version>
@@ -109,6 +110,24 @@
             <groupId>net.datafaker</groupId>
             <artifactId>datafaker</artifactId>
             <version>${datafaker.version}</version>
+        </dependency>
+
+        <!-- API testing -->
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>rest-assured</artifactId>
+            <version>${rest.assured.version}</version>
+        </dependency>
+        <!-- REST Assured 7 made JSON path optional: needed for response.jsonPath() / GPath -->
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>json-path-gpath</artifactId>
+            <version>${rest.assured.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>json-schema-validator</artifactId>
+            <version>${rest.assured.version}</version>
         </dependency>
 
         <!-- Accessibility (GEN-08). Excludes its old Selenium so ours is the only one on the classpath -->

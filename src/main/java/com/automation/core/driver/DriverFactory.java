@@ -3,12 +3,14 @@ package com.automation.core.driver;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.time.Duration;
+import java.util.Locale;
 import java.util.logging.Level;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.openqa.selenium.Capabilities;
 import org.openqa.selenium.Dimension;
+import org.openqa.selenium.PageLoadStrategy;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
@@ -48,8 +50,13 @@ public final class DriverFactory {
         boolean headless = config.getBoolean(ConfigKeys.HEADLESS, false);
         boolean remote = config.getBoolean(ConfigKeys.REMOTE, false);
 
-        Capabilities options = buildOptions(browser, headless);
-        LOG.info("Starting {} (headless={}, remote={})", browser, headless, remote);
+        PageLoadStrategy loadStrategy = PageLoadStrategy.fromString(
+                config.get(ConfigKeys.PAGE_LOAD_STRATEGY, "eager").trim().toLowerCase(Locale.ROOT));
+        if (loadStrategy == null) {
+            throw new IllegalStateException("Invalid " + ConfigKeys.PAGE_LOAD_STRATEGY + ": use eager, normal or none");
+        }
+        Capabilities options = buildOptions(browser, headless, loadStrategy);
+        LOG.info("Starting {} (headless={}, remote={}, pageLoad={})", browser, headless, remote, loadStrategy);
 
         WebDriver driver = remote ? createRemote(options, config.getRequired(ConfigKeys.GRID_URL))
                 : createLocal(browser, options);
@@ -58,10 +65,11 @@ public final class DriverFactory {
         return driver;
     }
 
-    private static Capabilities buildOptions(BrowserType browser, boolean headless) {
+    private static Capabilities buildOptions(BrowserType browser, boolean headless, PageLoadStrategy loadStrategy) {
         return switch (browser) {
             case CHROME -> {
                 ChromeOptions options = new ChromeOptions();
+                options.setPageLoadStrategy(loadStrategy);
                 options.addArguments("--disable-notifications", "--disable-search-engine-choice-screen");
                 options.setCapability(CHROME_LOGGING_PREFS, browserLogPrefs());
                 if (headless) {
@@ -71,6 +79,7 @@ public final class DriverFactory {
             }
             case EDGE -> {
                 EdgeOptions options = new EdgeOptions();
+                options.setPageLoadStrategy(loadStrategy);
                 options.addArguments("--disable-notifications");
                 options.setCapability(CHROME_LOGGING_PREFS, browserLogPrefs());
                 options.setCapability(EDGE_LOGGING_PREFS, browserLogPrefs());
@@ -81,6 +90,7 @@ public final class DriverFactory {
             }
             case FIREFOX -> {
                 FirefoxOptions options = new FirefoxOptions();
+                options.setPageLoadStrategy(loadStrategy);
                 if (headless) {
                     options.addArguments("-headless");
                 }

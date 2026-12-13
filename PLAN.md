@@ -164,10 +164,14 @@ allure serve target/allure-results
   cửa sổ (màn hình desktop thường không thu nhỏ dưới ~500px, độ rộng thực tế được ghi trong report)
 
 ### Phase 4 — Site mẫu (Tuần 6)
-- [ ] Chọn 1 site demo (vd: saucedemo.com, the-internet.herokuapp.com)
-- [ ] Page objects + 10–15 test E2E (login, CRUD, checkout…)
-- [ ] API tests bằng REST Assured (vd: reqres.in / restful-booker)
-- [ ] Viết hướng dẫn **"Thêm website mới"** trong README
+- [x] Site UI `demo_site` (saucedemo.com): 7 page object + header component, locator lấy từ DOM thật
+- [x] 14 test method E2E mới (inventory, sort, chi tiết, giỏ hàng, checkout + tổng tiền/thuế, validation, session)
+      — regression demo_site 26 lượt chạy, pass 3 lần liên tiếp
+- [x] Site API `restful_booker`: REST Assured 7, `BaseApiClient`, 12 test (auth, CRUD, schema, 403/404), tự dọn dữ liệu
+- [x] `AllureApiFilter` + `SecretMasker`: request/response trong Allure, che token/cookie/password
+- [x] `SiteFilterInterceptor`: một suite dùng cho mọi site, chỉ chạy test của `-Dsite`
+- [x] `sites/<site>.local.properties` (git-ignored) được nạp tự động cho secret ở máy cá nhân
+- [x] Hướng dẫn **"Thêm website mới"**: [docs/ADD_NEW_SITE.md](docs/ADD_NEW_SITE.md)
 - **Deliverable:** Site mẫu làm template cho các site sau
 
 ### Phase 5 — CI/CD (Tuần 7)

@@ -6,6 +6,8 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -41,9 +43,11 @@ public final class FixtureServer implements AutoCloseable {
             "</body></html>");
 
     private final HttpServer server;
+    private final ExecutorService executor;
 
-    private FixtureServer(HttpServer server) {
+    private FixtureServer(HttpServer server, ExecutorService executor) {
         this.server = server;
+        this.executor = executor;
     }
 
     /** Normal server: known pages get 200, everything else 404. */
@@ -55,8 +59,16 @@ public final class FixtureServer implements AutoCloseable {
     public static FixtureServer start(boolean soft404) throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", exchange -> handle(exchange, soft404));
+        // Thread pool: the default executor handles requests one at a time, which stalls when several
+        // browsers (parallel tests) and the link checker hit the server at once.
+        ExecutorService executor = Executors.newCachedThreadPool(r -> {
+            Thread t = new Thread(r, "fixture-server");
+            t.setDaemon(true);
+            return t;
+        });
+        server.setExecutor(executor);
         server.start();
-        return new FixtureServer(server);
+        return new FixtureServer(server, executor);
     }
 
     public String url(String path) {
@@ -66,6 +78,7 @@ public final class FixtureServer implements AutoCloseable {
     @Override
     public void close() {
         server.stop(0);
+        executor.shutdownNow();
     }
 
     private static void handle(HttpExchange exchange, boolean soft404) throws IOException {

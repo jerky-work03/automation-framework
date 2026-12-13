@@ -43,9 +43,9 @@ public class LoginTest extends BaseTest {
         assertThat(inventoryPage.getPageTitle())
                 .as("Tiêu đề trang sau khi login")
                 .isEqualTo("Products");
-        assertThat(inventoryPage.getProductCount())
+        assertThat(inventoryPage.getProducts())
                 .as("Số sản phẩm hiển thị")
-                .isPositive();
+                .isNotEmpty();
     }
 
     @Test(groups = {"regression"}, description = "Login thất bại khi tài khoản bị khóa")

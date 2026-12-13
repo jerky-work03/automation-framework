@@ -56,8 +56,20 @@ public final class WaitUtils {
         return waiter(defaultTimeout()).until(ExpectedConditions.urlContains(fragment));
     }
 
-    public static void pageLoaded() {
-        waiter(defaultTimeout()).until((WebDriver d) ->
+    /**
+     * Waits until the DOM is parsed ({@code readyState} interactive or complete). Matches the default
+     * {@code eager} page load strategy: page objects then wait for the elements they need.
+     */
+    public static void domReady() {
+        waiter(defaultTimeout()).until((WebDriver d) -> {
+            Object state = ((JavascriptExecutor) d).executeScript("return document.readyState");
+            return "interactive".equals(state) || "complete".equals(state);
+        });
+    }
+
+    /** Waits for the full load event (all images, scripts, fonts) - for checks that measure the whole page. */
+    public static void fullyLoaded(Duration timeout) {
+        waiter(timeout).until((WebDriver d) ->
                 "complete".equals(((JavascriptExecutor) d).executeScript("return document.readyState")));
     }
 }

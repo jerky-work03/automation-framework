@@ -30,8 +30,18 @@ mvn -v             # need 3.9+
 | Smoke on Chrome + Firefox + Edge in parallel | `mvn clean test -Dsuite=cross-browser` | Yes, 3 browsers | ~40 s |
 | Generic checks GEN-01..10 | `mvn clean test -Dsuite=generic -Dgeneric.urls=<url>` | Yes | ~20 s / URL |
 | Framework self-tests | `mvn clean test -Dsuite=framework` | Yes (local fixture server) | ~15 s |
+| **API** (restful_booker site) | `mvn clean test -Dsite=restful_booker -Dsuite=regression` | No | ~30 s |
 
 Add **`-Dheadless=true`** to run without opening a browser window (faster; required on CI).
+
+> `smoke` / `regression` / `cross-browser` only run the tests of the site in **`-Dsite`** (default `demo_site`).
+> The log prints `Site '<site>': running N test(s)...` so you can confirm the selection.
+
+```bash
+mvn clean test -Dsuite=regression -Dheadless=true                        # UI demo_site (~3 minutes)
+mvn clean test -Dsuite=regression -Dsite=restful_booker                  # API
+mvn clean test -Dsuite=smoke -Dsite=restful_booker                       # quick API smoke
+```
 
 ```bash
 mvn clean test -Dsuite=regression -Dheadless=true
@@ -50,11 +60,12 @@ mvn clean test -Dsuite=regression -Dsite=demo_site -Denv=staging -Dbrowser=edge 
 | Parameter | Default | Values / meaning |
 |---|---|---|
 | `-Dsuite=` | `smoke` | `smoke`, `regression`, `cross-browser`, `generic`, `framework` |
-| `-Dsite=` | `demo_site` | Folder / file `sites/<site>.properties` |
+| `-Dsite=` | `demo_site` | `demo_site` (UI), `restful_booker` (API). Reads `sites/<site>.properties` |
 | `-Denv=` | `staging` | Also reads `sites/<site>-<env>.properties` if it exists |
 | `-Dbrowser=` | `chrome` | `chrome`, `firefox`, `edge` (**do not** use with `cross-browser`) |
 | `-Dheadless=` | `false` | `true` = no browser window |
 | `-Dbase.url=` | per site | Override the site's root URL |
+| `-Dpage.load.strategy=` | `eager` | `eager` = continue at DOM ready (page objects wait for their own elements); `normal` = wait for every resource |
 | `-Dretry.count=` | auto | Empty = 1 on CI, 0 locally. `-Dretry.count=1` to force a retry locally |
 | `-Dremote=true -Dgrid.url=` | `false` | Run on Selenium Grid, e.g. `http://localhost:4444` |
 
@@ -190,7 +201,11 @@ gh pr create --base develop          # open a PR into develop, fill in the templ
 | `java` / `mvn` not found | Open a new terminal, or set PATH as in section 0 |
 | `SessionNotCreatedException` | Browser not installed or mismatched → Selenium Manager downloads it automatically; check the network |
 | Every test fails on `Missing required config 'base.url'` | Wrong `-Dsite` or the file `sites/<site>.properties` is missing |
+| `Tests run: 0` | `-Dsite` does not match the package `com.automation.sites.<site>` of the tests |
+| API returns HTTP 418 | The API requires `Accept: application/json` exactly — call it through `BaseApiClient` |
+| Need a personal password locally | Create `src/test/resources/sites/<site>.local.properties` (git-ignored) |
 | `cross-browser` only runs one browser | You passed `-Dbrowser` → remove it |
+| `Navigation timed out after 30000 ms` | Machine overloaded (Firefox starts slowly when several instances run in parallel) or a slow page → run fewer suites at once, or raise `-Dtimeout.page.load=60` |
 | GEN-05 skipped | Running on Firefox; switch to `-Dbrowser=chrome` or `edge` |
 | `allure:serve` is slow the first time | It is downloading Node + Allure CLI (~165 MB), later runs are fast |
 | Vietnamese text in the console looks garbled | Windows console encoding (Cp1252); the Allure report and the log file display it correctly |

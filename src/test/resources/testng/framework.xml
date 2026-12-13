@@ -2,7 +2,9 @@
 <!-- Self-tests of the framework (utils, config, generic checkers).
      Utils tests need no browser; GenericCheckersSelfTest opens a browser against a local fixture server
      (no external site). Use -Dheadless=true on CI. -->
-<suite name="Framework Self-tests" parallel="methods" thread-count="4" verbose="1">
+<!-- thread-count 2: each browser self-test starts its own browser; 4 parallel Firefox instances overloaded a laptop
+     (25-30 s per start) and caused navigation timeouts. -->
+<suite name="Framework Self-tests" parallel="methods" thread-count="2" verbose="1">
     <listeners>
         <listener class-name="com.automation.core.listeners.FailureArtifactsListener"/>
         <listener class-name="com.automation.core.listeners.AllureEnvironmentListener"/>

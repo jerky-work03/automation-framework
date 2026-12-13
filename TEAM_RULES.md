@@ -187,6 +187,9 @@ Báo cáo Allure được upload lên CI và GitHub Pages — coi như **công k
 - Data-driven có chứa mật khẩu → override `toString()` của object dữ liệu để **không** in mật khẩu
   (xem `LoginCase`), vì TestNG/Allure hiển thị tham số test bằng `toString()`.
 - Page source khi fail được core tự che `value` của ô password; không tự attach `driver.getPageSource()` thô.
+- API: gọi qua client kế thừa `BaseApiClient` — `AllureApiFilter` tự che header Authorization/Cookie và trường
+  `password`/`token`/`secret`... Không dùng `allure-rest-assured` hay `.log().all()` (in secret ra log/báo cáo).
+- Secret ở máy cá nhân: `src/test/resources/sites/<site>.local.properties` (git-ignored, được nạp tự động).
 
 ---
 
@@ -203,6 +206,8 @@ Báo cáo Allure được upload lên CI và GitHub Pages — coi như **công k
 ---
 
 ## 7. Thêm website mới — checklist
+
+Hướng dẫn chi tiết kèm code mẫu: [docs/ADD_NEW_SITE.md](docs/ADD_NEW_SITE.md).
 
 - [ ] Tạo `src/test/resources/sites/<site>.properties` (+ file theo env nếu cần)
 - [ ] Tạo package `com.automation.sites.<site>` với `pages/`, `components/`, `api/`, `tests/`
