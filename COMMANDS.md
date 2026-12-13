@@ -199,7 +199,8 @@ gh pr checks                                   # status of pr-smoke on the curre
 gh run list --limit 5                          # latest workflow runs
 gh run watch                                   # follow a running workflow live
 
-# Manual run with parameters (same as Actions > manual-run > Run workflow)
+# Manual run with parameters (same as Actions > manual-run > Run workflow).
+# Works only after the workflow exists on main (first release of develop into main).
 gh workflow run manual-run.yml --ref develop -f site=demo_site -f suite=regression -f browser=firefox
 gh workflow run manual-run.yml --ref develop -f suite=generic -f generic_urls=https://example.com
 gh workflow run nightly-regression.yml --ref develop   # start the nightly by hand

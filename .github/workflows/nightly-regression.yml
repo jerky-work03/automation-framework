@@ -1,7 +1,7 @@
 # Full regression every night at 01:00 Vietnam time (18:00 UTC), UI on 3 browsers + API.
 #
-# NOTE: GitHub only runs `schedule` from the workflow file on the DEFAULT branch (main).
-# Until develop is released into main, start it by hand: Actions > nightly-regression > Run workflow.
+# NOTE: GitHub only runs `schedule` and `workflow_dispatch` for workflows present on the DEFAULT
+# branch (main), so this works after the first release of develop into main.
 # The run tests the `develop` branch (where the latest work is), not the branch holding this file.
 name: nightly-regression
 
@@ -9,6 +9,8 @@ on:
   schedule:
     - cron: '0 18 * * *'
   workflow_dispatch:
+  pull_request:  # TEMP: validate matrix on PR #5, removed before merge
+    branches: [develop]
 
 permissions:
   contents: read

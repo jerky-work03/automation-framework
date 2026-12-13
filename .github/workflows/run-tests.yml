@@ -107,8 +107,10 @@ jobs:
               get() { echo "$head" | grep -o " $1=\"[0-9]*\"" | grep -o '[0-9]*'; }
               echo "| Total | Passed | Failed | Skipped |"
               echo "|---|---|---|---|"
-              echo "| $(get total) | $(get passed) | $(get failed) | $(get skipped) |"
-              failed=$(grep -o '<test-method[^>]*status="FAIL"[^>]*' "$file" | grep -o 'name="[^"]*"' | sort -u | sed 's/name="\(.*\)"/- `\1`/')
+              # "total" also counts tests ignored by the site filter, so add up the real outcomes
+              p=$(get passed); f=$(get failed); s=$(get skipped)
+              echo "| $((p + f + s)) | $p | $f | $s |"
+              failed=$(grep -o '<test-method[^>]*status="FAIL"[^>]*' "$file" | grep -o ' name="[^"]*"' | sort -u | sed 's/ name="\(.*\)"/- `\1`/')
               if [[ -n "$failed" ]]; then echo; echo "**Failed:**"; echo "$failed"; fi
             else
               echo "No TestNG results - the build failed before tests ran (compile/Checkstyle?)."

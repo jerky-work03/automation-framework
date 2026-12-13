@@ -93,8 +93,10 @@ Cả 3 dùng chung `.github/workflows/run-tests.yml`.
   *Artifacts*: `allure-report-<tên>` (HTML) và `allure-results-<tên>` (kết quả thô), giữ 14 ngày.
 - **Mở báo cáo đã tải về:** báo cáo Allure cần chạy qua web server, không mở trực tiếp `index.html` được. Dễ nhất:
   giải nén `allure-results-<tên>` vào `target/allure-results` rồi chạy `mvn allure:serve`.
-- **Nightly theo lịch** chỉ chạy khi file workflow có trên nhánh mặc định (`main`). Trước khi release `develop`
-  → `main`, chạy tay: Actions → nightly-regression → *Run workflow*.
+- **Lưu ý:** GitHub chỉ cho chạy theo lịch (`schedule`) và bấm tay (`workflow_dispatch`) với workflow **đã có trên
+  nhánh mặc định `main`**. Vì vậy `nightly-regression` và `manual-run` chỉ hoạt động sau khi release `develop` →
+  `main` lần đầu. `pr-smoke` chạy được ngay. Sau đó, ô *Use workflow from* chọn nhánh nào thì test code nhánh đó
+  (riêng nightly luôn test `develop`).
 - **Thông báo:** đặt secret `SLACK_WEBHOOK_URL` (Slack Incoming Webhook) để nhận tin khi nightly fail. GitHub cũng
   tự gửi email khi lần chạy theo lịch bị fail.
 - **GitHub Pages (tùy chọn, mặc định tắt):** repo private cần gói trả phí mới có Pages. Khi có: Settings → Pages →

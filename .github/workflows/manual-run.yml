@@ -1,5 +1,6 @@
 # Run any suite on demand: GitHub > Actions > manual-run > "Run workflow".
-# Pick the branch in the "Use workflow from" dropdown.
+# Pick the branch in the "Use workflow from" dropdown. GitHub only offers this button for
+# workflows present on the default branch (main) - available after the first release into main.
 name: manual-run
 
 on:
