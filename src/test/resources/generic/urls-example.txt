@@ -1,0 +1,8 @@
+# Example URL list for the generic checks — one URL per line, '#' starts a comment.
+#   mvn clean test -Dsuite=generic -Dgeneric.urls.file=generic/urls-example.txt
+# Only list sites the team is allowed to test (TEAM_RULES.md section 5).
+# These are public practice sites built for test automation.
+
+https://www.saucedemo.com
+https://the-internet.herokuapp.com
+https://the-internet.herokuapp.com/broken_images

@@ -4,6 +4,8 @@ Framework kiểm thử tự động dùng chung cho mọi website — Selenium 4
 
 - Kế hoạch: [PLAN.md](PLAN.md)
 - Quy tắc team: [TEAM_RULES.md](TEAM_RULES.md)
+- Thêm website mới: [docs/ADD_NEW_SITE.md](docs/ADD_NEW_SITE.md)
+- **Toàn bộ lệnh chạy: [COMMANDS.md](COMMANDS.md)** (suite, tham số, generic checks, Allure, debug, lỗi thường gặp)
 
 ## Yêu cầu
 - JDK 17+
@@ -25,9 +27,90 @@ mvn clean test -Dheadless=true
 # Smoke trên cả Chrome, Firefox, Edge song song
 mvn clean test -Dsuite=cross-browser
 
+# Self-test của framework (utils + generic checkers trên fixture server local)
+mvn clean test -Dsuite=framework -Dheadless=true
+
 # Chỉ kiểm tra code style
 mvn checkstyle:check
 ```
+
+## Generic checks (mọi website)
+
+```bash
+# 1 hoặc nhiều URL
+mvn clean test -Dsuite=generic -Dheadless=true -Dgeneric.urls=https://example.com,https://example.org
+# Từ file (filesystem hoặc classpath), mỗi dòng 1 URL, '#' là comment
+mvn clean test -Dsuite=generic -Dheadless=true -Dgeneric.urls.file=generic/urls-example.txt
+# Không truyền gì = dùng base.url của site (-Dsite=...)
+```
+
+> Chỉ chạy lên website team **được phép** kiểm thử (TEAM_RULES mục 5). Link checker gửi tối đa
+> `generic.links.threads` request song song.
+
+| Mã | Kiểm tra | Fail khi |
+|---|---|---|
+| GEN-01 | Trang tải được | HTTP ≠ 200 hoặc `<title>` rỗng |
+| GEN-02 | Thời gian tải | `loadEventEnd` > `generic.load.max.ms` (mặc định 5000) |
+| GEN-03 | Link gãy | Link trả 4xx/5xx hoặc không phản hồi (trừ `generic.links.not.broken.statuses`: 401,403,429,999) |
+| GEN-04 | Ảnh lỗi | Ảnh tải xong nhưng không hiển thị được (xác nhận lại qua HTTP) |
+| GEN-05 | Lỗi console | Có log mức SEVERE — chỉ Chrome/Edge, Firefox bị skip |
+| GEN-06 | SEO | Thiếu title / meta description, hoặc số `<h1>` ≠ 1 |
+| GEN-07 | Responsive | Có scroll ngang ở `generic.viewports` (mặc định 1920, 768, 375) — kèm ảnh mỗi viewport |
+| GEN-08 | Accessibility | axe-core có vi phạm mức `generic.a11y.fail.impacts` (mặc định critical) |
+| GEN-09 | Bảo mật | Không HTTPS hoặc thiếu header trong `generic.security.required.headers` |
+| GEN-10a | Favicon | Favicon không tải được (HTTP ≠ 200) |
+| GEN-10b | Trang 404 | URL không tồn tại không trả 404/410 (soft 404) |
+
+- Mỗi check đính kèm report (problems + notes) vào Allure; notes không làm fail test.
+- Tắt check cho 1 site: `generic.skip=GEN-05,GEN-08` trong `sites/<site>.properties`.
+- Bỏ qua lỗi console của bên thứ ba: `generic.console.ignore=optimizely|googletagmanager`.
+- Toàn bộ tham số: mục "Generic checks" trong `src/main/resources/config/default.properties`.
+
+## Báo cáo Allure
+
+```bash
+mvn clean test -Dsuite=regression      # sinh kết quả vào target/allure-results
+mvn allure:serve                       # mở báo cáo trên trình duyệt
+mvn allure:report                      # hoặc sinh HTML tĩnh: target/site/allure-maven-plugin/index.html
+```
+- Lần đầu chạy, plugin tự tải Node.js + Allure 3 CLI vào thư mục `.allure/` (~165 MB, đã git-ignore). Lịch sử
+  các lần chạy cũng lưu ở `.allure/history`.
+- Khi test fail: tự động đính kèm **screenshot, URL, page source** (đã che mật khẩu).
+- Mỗi thao tác trong `WebActions` / Page Object hiện thành một step.
+- Tab Environment: site, env, browser, base URL, Java, OS.
+
+## CI (GitHub Actions)
+
+| Workflow | Khi nào chạy | Nội dung |
+|---|---|---|
+| `pr-smoke` | Mỗi PR vào `develop` / `main` (bỏ qua PR chỉ sửa `.md`/`docs/`) | Compile + Checkstyle → smoke `demo_site`, smoke `restful_booker`, self-test `framework` (Chrome headless) |
+| `nightly-regression` | 01:00 giờ VN hằng đêm, hoặc bấm tay | Regression `demo_site` trên Chrome/Firefox/Edge + `restful_booker` (API), test nhánh `develop` |
+| `manual-run` | Bấm tay: Actions → manual-run → *Run workflow* | Tự chọn site, suite, browser, env, generic URLs |
+
+Cả 3 dùng chung `.github/workflows/run-tests.yml`.
+
+- **Xem kết quả:** trang của lần chạy → bảng tóm tắt (tổng/pass/fail + tên test fail). Báo cáo Allure ở mục
+  *Artifacts*: `allure-report-<tên>` (HTML) và `allure-results-<tên>` (kết quả thô), giữ 14 ngày.
+- **Mở báo cáo đã tải về:** báo cáo Allure cần chạy qua web server, không mở trực tiếp `index.html` được. Dễ nhất:
+  giải nén `allure-results-<tên>` vào `target/allure-results` rồi chạy `mvn allure:serve`.
+- **Lưu ý:** GitHub chỉ cho chạy theo lịch (`schedule`) và bấm tay (`workflow_dispatch`) với workflow **đã có trên
+  nhánh mặc định `main`**. Vì vậy `nightly-regression` và `manual-run` chỉ hoạt động sau khi release `develop` →
+  `main` lần đầu. `pr-smoke` chạy được ngay. Sau đó, ô *Use workflow from* chọn nhánh nào thì test code nhánh đó
+  (riêng nightly luôn test `develop`).
+- **Thông báo:** đặt secret `SLACK_WEBHOOK_URL` (Slack Incoming Webhook) để nhận tin khi nightly fail. GitHub cũng
+  tự gửi email khi lần chạy theo lịch bị fail.
+- **GitHub Pages (tùy chọn, mặc định tắt):** repo private cần gói trả phí mới có Pages. Khi có: Settings → Pages →
+  Source = *GitHub Actions*, rồi tạo repository variable `ALLURE_PAGES=true` → nightly đăng báo cáo lên Pages.
+- **Mật khẩu/token của site:** lưu ở GitHub Secrets, rồi map thành biến môi trường trong bước *Run tests* của
+  `run-tests.yml` (ví dụ `MY_SITE_PASSWORD: ${{ secrets.MY_SITE_PASSWORD }}`). Không bao giờ ghi vào file.
+- Trên CI biến `CI=true` có sẵn → retry tự động 1 lần.
+
+## Retry & dữ liệu test
+- `retry.count` để trống = tự động: **1 lần trên CI** (`CI=true`), **0 ở local**. Ép giá trị: `-Dretry.count=1`.
+- JSON: `JsonReader.readList(TestDataPaths.forCurrentSite("login-data.json"), LoginCase.class)` →
+  dùng `JsonReader.toDataProvider(...)` cho `@DataProvider`.
+- Excel: `ExcelReader.readSheet("testdata/<site>/file.xlsx", "Sheet1")` → `List<Map<header, value>>`.
+- Dữ liệu ngẫu nhiên: `FakerUtils.uniqueEmail()`, `username()`, `strongPassword()`...
 
 | Tham số | Mặc định | Ý nghĩa |
 |---|---|---|
@@ -49,21 +132,37 @@ Log: console + `target/logs/automation.log`.
 src/main/java/com/automation/core/
   config/    ConfigManager, ConfigKeys
   driver/    DriverFactory, DriverManager (ThreadLocal), BrowserType
-  base/      BasePage, BaseComponent
+  base/      BasePage, BaseComponent, BaseApiClient
+  api/       AllureApiFilter — ghi request/response vào Allure (đã che secret)
   actions/   WebActions — mọi thao tác element đi qua đây
   waits/     WaitUtils — explicit wait
+  listeners/ FailureArtifactsListener, RetryAnalyzer/RetryTransformer, AllureEnvironmentListener
+  reporting/ AllureAttachments, SecretMasker
+src/main/java/com/automation/generic/
+             CheckResult, GenericConfig, GenericUrls, HttpProbe + 1 checker cho mỗi nhóm GEN-xx
+src/main/java/com/automation/utils/
+             JsonReader, ExcelReader, FakerUtils, TestDataPaths, DataProviders
 src/test/java/com/automation/
   base/      BaseTest
-  sites/<site>/pages | tests
+  framework/ Self-test của framework (group "framework"), fixture server local
+  generic/tests/ GenericBrowserChecksTest, GenericHttpChecksTest
+  sites/<site>/pages | components | api | model | data | support | tests
 src/test/resources/
   sites/     <site>.properties
-  testng/    smoke.xml, regression.xml, cross-browser.xml
+  testdata/  <site>/*.json | *.xlsx
+  generic/   urls-example.txt
+  testng/    smoke.xml, regression.xml, cross-browser.xml, framework.xml, generic.xml
 ```
 
 ## Thêm website mới
-Xem checklist tại [TEAM_RULES.md — mục 7](TEAM_RULES.md#7-thêm-website-mới--checklist). Dùng `sites/demo_site` làm mẫu.
+Xem hướng dẫn từng bước: **[docs/ADD_NEW_SITE.md](docs/ADD_NEW_SITE.md)** (UI và API, có code mẫu).
+Checklist rút gọn: [TEAM_RULES.md — mục 7](TEAM_RULES.md#7-thêm-website-mới--checklist).
 
 ## Site được hỗ trợ
 | Site | URL | Ghi chú |
 |---|---|---|
-| `demo_site` | https://www.saucedemo.com | Site mẫu công khai |
+| `demo_site` | https://www.saucedemo.com | UI E2E: login, inventory, giỏ hàng, checkout, session (site mặc định) |
+| `restful_booker` | https://restful-booker.herokuapp.com | API: auth, CRUD booking, JSON schema — `-Dsite=restful_booker` |
+
+> Mỗi lần chạy chỉ chạy test của **một** site (`-Dsite`), do `SiteFilterInterceptor` lọc theo package
+> `com.automation.sites.<site>`. Generic checks và self-test framework không bị lọc.

@@ -4,6 +4,9 @@ import org.openqa.selenium.By;
 
 import com.automation.core.base.BasePage;
 
+import io.qameta.allure.Allure;
+import io.qameta.allure.Step;
+
 /** Login page of demo_site (saucedemo.com). */
 public class LoginPage extends BasePage {
 
@@ -12,6 +15,7 @@ public class LoginPage extends BasePage {
     private final By loginButton = By.cssSelector("[data-test='login-button']");
     private final By errorMessage = By.cssSelector("[data-test='error']");
 
+    @Step("Open login page")
     public LoginPage open() {
         openPath("/");
         return this;
@@ -22,15 +26,18 @@ public class LoginPage extends BasePage {
         return actions.isDisplayed(loginButton);
     }
 
+    // Methods taking a password use Allure.step(...) instead of @Step so the password is never
+    // recorded as a step parameter (see TEAM_RULES.md section 5).
+
     /** Logs in with valid credentials and lands on the inventory page. */
     public InventoryPage loginAs(String username, String password) {
-        submitCredentials(username, password);
+        Allure.step("Login as '" + username + "'", () -> submitCredentials(username, password));
         return new InventoryPage();
     }
 
     /** Submits credentials that are expected to be rejected; stays on the login page. */
     public LoginPage loginExpectingError(String username, String password) {
-        submitCredentials(username, password);
+        Allure.step("Login as '" + username + "' (expecting an error)", () -> submitCredentials(username, password));
         return this;
     }
 

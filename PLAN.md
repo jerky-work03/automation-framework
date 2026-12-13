@@ -10,7 +10,7 @@
 | # | Mục tiêu | Đo bằng |
 |---|---|---|
 | 1 | Có framework lõi dùng lại cho bất kỳ website nào, thêm site mới không sửa core | Thêm 1 site mới trong ≤ 1 ngày |
-| 2 | Bộ **generic checks** chạy được chỉ với 1 URL | `mvn test -Dsuite=generic -DbaseUrl=<url>` chạy thành công |
+| 2 | Bộ **generic checks** chạy được chỉ với 1 URL | `mvn test -Dsuite=generic -Dgeneric.urls=<url>` chạy thành công |
 | 3 | Tự động hóa luồng nghiệp vụ chính của từng site (E2E + API) | ≥ 80% luồng P1 được tự động hóa |
 | 4 | Chạy tự động trên CI, có báo cáo trực quan | Smoke mỗi PR, regression mỗi đêm, Allure trên GitHub Pages |
 | 5 | Test ổn định | Pass rate ≥ 95%, flaky < 2% |
@@ -32,7 +32,7 @@
 | Test runner | TestNG | 7.x |
 | Assertion | AssertJ | 3.x |
 | API testing | REST Assured | 5.x |
-| Report | Allure Report | 2.x |
+| Report | Allure Report | 3.x |
 | Logging | Log4j2 + SLF4J | 2.x |
 | Test data | Jackson (JSON), Apache POI (Excel), Datafaker | — |
 | Accessibility | axe-core (selenium integration) | — |
@@ -78,7 +78,7 @@ Automation_V0/
 │   └── utils/             # JsonReader, ExcelReader, FakerUtils, DateUtils
 ├── src/test/java/com/automation/
 │   ├── base/              # BaseTest (setup/teardown)
-│   ├── generic/           # Test chung chạy cho mọi URL
+│   ├── generic/tests/     # Test chung chạy cho mọi URL
 │   └── sites/
 │       └── <site_name>/
 │           ├── pages/
@@ -103,7 +103,7 @@ Automation_V0/
 mvn clean test -Dsite=demo_site -Denv=staging -Dbrowser=chrome -Dsuite=smoke
 
 # Generic checks cho bất kỳ URL nào
-mvn clean test -Dsuite=generic -DbaseUrl=https://example.com -Dheadless=true
+mvn clean test -Dsuite=generic -Dgeneric.urls=https://example.com -Dheadless=true
 
 # Chạy trên Selenium Grid
 mvn clean test -Dsite=demo_site -Dremote=true -DgridUrl=http://localhost:4444
@@ -135,7 +135,8 @@ allure serve target/allure-results
 
 ### Phase 1 — Nền tảng (Tuần 1–2)
 - [x] CODEOWNERS, PR template, `.gitignore`, `.gitattributes`, `.editorconfig`, Checkstyle
-- [ ] Tạo repo GitHub, push, bật branch protection cho `main` / `develop`
+- [x] Tạo repo GitHub (private) `jerky-work03/automation-framework`, push `main` + `develop`
+- [ ] ~~Branch protection~~ — không khả dụng cho repo private trên gói Free; team tự tuân thủ quy trình PR
 - [x] Khởi tạo Maven project, `pom.xml` (surefire, checkstyle; allure thêm ở Phase 2)
 - [x] `ConfigManager` đọc config theo site/env, hỗ trợ override
 - [x] `DriverFactory` (Chrome, Firefox, Edge; local/remote; headless) + `DriverManager` ThreadLocal
@@ -145,31 +146,40 @@ allure serve target/allure-results
 - **Deliverable:** `mvn test` chạy được 1 test mẫu trên 3 trình duyệt
 
 ### Phase 2 — Báo cáo & tiện ích (Tuần 3)
-- [ ] Log4j2, Allure (step, attachment, environment)
-- [ ] `TestListener`: chụp screenshot + page source khi fail
-- [ ] `RetryAnalyzer` (tối đa 1 lần retry, chỉ bật trên CI)
-- [ ] `JsonReader`, `ExcelReader`, `FakerUtils`, TestNG `@DataProvider`
+- [x] Log4j2, Allure 3 (step, attachment, environment) + `allure-maven` (`allure:serve` / `allure:report`)
+- [x] `FailureArtifactsListener`: screenshot + URL + page source (đã che mật khẩu) khi fail
+- [x] `RetryAnalyzer` + `RetryTransformer` (tự động 1 lần trên CI, 0 ở local)
+- [x] `JsonReader`, `ExcelReader`, `FakerUtils`, `TestDataPaths`, data-driven `LoginTest` từ JSON
+- [x] Suite `framework.xml`: self-test cho utils (không cần trình duyệt)
 - **Deliverable:** Báo cáo Allure có ảnh chụp khi fail
 
 ### Phase 3 — Generic Checks (Tuần 4–5)
-- [ ] GEN-01 → GEN-06
-- [ ] GEN-07 → GEN-10
-- [ ] Suite `generic.xml`, nhận danh sách URL từ tham số hoặc file
+- [x] GEN-01 → GEN-06 (`PageLoadChecker`, `LinkChecker`, `ImageChecker`, `ConsoleLogChecker`, `SeoChecker`)
+- [x] GEN-07 → GEN-10 (`ResponsiveChecker`, `AccessibilityChecker` (axe-core), `SecurityChecker`,
+      `FaviconAndNotFoundChecker` — GEN-10 tách 10a favicon / 10b 404)
+- [x] Suite `generic.xml`, URL từ `-Dgeneric.urls`, `-Dgeneric.urls.file` hoặc `base.url`; cấu hình/skip theo site
+- [x] Self-test `GenericCheckersSelfTest` với fixture server local: mỗi checker pass trang tốt + bắt lỗi trang xấu
 - **Deliverable:** Chạy generic checks cho 1 URL bất kỳ, có báo cáo
+- Giới hạn đã biết: GEN-05 chỉ chạy trên Chrome/Edge (Firefox bị skip); GEN-07 trên Firefox/Grid dùng resize
+  cửa sổ (màn hình desktop thường không thu nhỏ dưới ~500px, độ rộng thực tế được ghi trong report)
 
 ### Phase 4 — Site mẫu (Tuần 6)
-- [ ] Chọn 1 site demo (vd: saucedemo.com, the-internet.herokuapp.com)
-- [ ] Page objects + 10–15 test E2E (login, CRUD, checkout…)
-- [ ] API tests bằng REST Assured (vd: reqres.in / restful-booker)
-- [ ] Viết hướng dẫn **"Thêm website mới"** trong README
+- [x] Site UI `demo_site` (saucedemo.com): 7 page object + header component, locator lấy từ DOM thật
+- [x] 14 test method E2E mới (inventory, sort, chi tiết, giỏ hàng, checkout + tổng tiền/thuế, validation, session)
+      — regression demo_site 26 lượt chạy, pass 3 lần liên tiếp
+- [x] Site API `restful_booker`: REST Assured 7, `BaseApiClient`, 12 test (auth, CRUD, schema, 403/404), tự dọn dữ liệu
+- [x] `AllureApiFilter` + `SecretMasker`: request/response trong Allure, che token/cookie/password
+- [x] `SiteFilterInterceptor`: một suite dùng cho mọi site, chỉ chạy test của `-Dsite`
+- [x] `sites/<site>.local.properties` (git-ignored) được nạp tự động cho secret ở máy cá nhân
+- [x] Hướng dẫn **"Thêm website mới"**: [docs/ADD_NEW_SITE.md](docs/ADD_NEW_SITE.md)
 - **Deliverable:** Site mẫu làm template cho các site sau
 
 ### Phase 5 — CI/CD (Tuần 7)
-- [ ] `pr-smoke.yml`: build + checkstyle + smoke (Chrome headless) khi có PR
-- [ ] `nightly-regression.yml`: cron hằng đêm, matrix Chrome/Firefox/Edge, chạy song song
-- [ ] `manual-run.yml`: `workflow_dispatch` nhập `site`, `baseUrl`, `env`, `browser`, `suite`
-- [ ] Publish Allure lên GitHub Pages (giữ history)
-- [ ] Thông báo kết quả (Slack/Email) khi nightly fail
+- [x] `pr-smoke.yml`: build + checkstyle + smoke (Chrome headless) khi có PR
+- [x] `nightly-regression.yml`: cron hằng đêm, matrix Chrome/Firefox/Edge, chạy song song
+- [x] `manual-run.yml`: `workflow_dispatch` nhập `site`, `generic.urls`, `env`, `browser`, `suite`
+- [x] Báo cáo Allure: artifact mỗi lần chạy; GitHub Pages (tùy chọn, bật bằng biến `ALLURE_PAGES=true` — repo private cần gói trả phí)
+- [x] Thông báo khi nightly fail: Slack (secret `SLACK_WEBHOOK_URL`) + email mặc định của GitHub
 - **Deliverable:** Pipeline xanh, link báo cáo công khai trong team
 
 ### Phase 6 — Ổn định & mở rộng (Tuần 8+)

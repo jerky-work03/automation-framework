@@ -174,9 +174,23 @@ ci: add firefox to nightly matrix
 - **Tuyệt đối không commit** mật khẩu, token, API key, cookie, dữ liệu khách hàng thật.
   - Local: file `*.local.properties` hoặc `.env` (đã nằm trong `.gitignore`).
   - CI: **GitHub Secrets / Environments**, đọc qua biến môi trường.
+    Map secret → biến môi trường trong bước *Run tests* của `.github/workflows/run-tests.yml`; không truyền secret qua input của `manual-run` (input hiện trong log).
 - Chỉ test trên môi trường **dev / staging**. Chạy trên **production** chỉ được phép với suite chỉ-đọc (`generic`, `smoke` không tạo dữ liệu) và phải có Lead đồng ý.
 - **Chỉ chạy generic checks lên website mà team được phép kiểm thử.** Không quét link/tải trang hàng loạt vào website của bên thứ ba khi chưa có sự cho phép; tôn trọng rate limit.
 - Lỡ commit secret → báo Lead **ngay**, thu hồi/đổi secret, sau đó mới xóa khỏi lịch sử Git.
+
+### 5.1 Secret trong log & báo cáo Allure
+Báo cáo Allure được upload lên CI và GitHub Pages — coi như **công khai trong team**.
+- **Không đặt `@Step` lên method nhận mật khẩu/token** làm tham số. Allure ghi mọi tham số của step vào file JSON
+  dạng plain text — kể cả khi dùng `@Param(mode = Parameter.Mode.MASKED)` (chỉ che trên giao diện).
+  Thay vào đó dùng `Allure.step("Mô tả không chứa secret", () -> ...)` như `LoginPage.loginAs`.
+- Nhập secret luôn qua `WebActions.typeSecret(...)` (che trong log, không tạo tham số step).
+- Data-driven có chứa mật khẩu → override `toString()` của object dữ liệu để **không** in mật khẩu
+  (xem `LoginCase`), vì TestNG/Allure hiển thị tham số test bằng `toString()`.
+- Page source khi fail được core tự che `value` của ô password; không tự attach `driver.getPageSource()` thô.
+- API: gọi qua client kế thừa `BaseApiClient` — `AllureApiFilter` tự che header Authorization/Cookie và trường
+  `password`/`token`/`secret`... Không dùng `allure-rest-assured` hay `.log().all()` (in secret ra log/báo cáo).
+- Secret ở máy cá nhân: `src/test/resources/sites/<site>.local.properties` (git-ignored, được nạp tự động).
 
 ---
 
@@ -193,6 +207,8 @@ ci: add firefox to nightly matrix
 ---
 
 ## 7. Thêm website mới — checklist
+
+Hướng dẫn chi tiết kèm code mẫu: [docs/ADD_NEW_SITE.md](docs/ADD_NEW_SITE.md).
 
 - [ ] Tạo `src/test/resources/sites/<site>.properties` (+ file theo env nếu cần)
 - [ ] Tạo package `com.automation.sites.<site>` với `pages/`, `components/`, `api/`, `tests/`

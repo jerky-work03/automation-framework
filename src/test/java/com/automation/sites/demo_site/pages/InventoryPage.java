@@ -1,25 +1,67 @@
 package com.automation.sites.demo_site.pages;
 
+import java.util.List;
+
 import org.openqa.selenium.By;
 
-import com.automation.core.base.BasePage;
+import com.automation.sites.demo_site.data.Product;
+import com.automation.sites.demo_site.data.SortOption;
 
-/** Product list page shown after a successful login. */
-public class InventoryPage extends BasePage {
+import io.qameta.allure.Step;
 
-    private final By pageTitle = By.cssSelector("[data-test='title']");
-    private final By inventoryItems = By.cssSelector("[data-test='inventory-item']");
+/** Product list ("Products"), shown after login. */
+public class InventoryPage extends DemoSitePage {
 
-    @Override
-    public boolean isLoaded() {
-        return actions.isDisplayed(pageTitle);
+    private static final String PATH = "/inventory.html";
+    private static final By SORT_DROPDOWN = By.cssSelector("[data-test='product-sort-container']");
+
+    public InventoryPage() {
+        super(PATH, SORT_DROPDOWN);
     }
 
-    public String getPageTitle() {
-        return actions.getText(pageTitle);
+    /** Opens the inventory directly; the user must already be logged in. */
+    @Step("Open inventory page")
+    public static InventoryPage open() {
+        navigate(PATH);
+        return new InventoryPage();
     }
 
-    public int getProductCount() {
-        return actions.getTexts(inventoryItems).size();
+    public List<Product> getProducts() {
+        return readProducts();
+    }
+
+    public List<String> getProductNames() {
+        return getProducts().stream().map(Product::name).toList();
+    }
+
+    @Step("Sort products by {option}")
+    public InventoryPage sortBy(SortOption option) {
+        actions.selectByValue(SORT_DROPDOWN, option.value());
+        return this;
+    }
+
+    @Step("Add '{productName}' to cart")
+    public InventoryPage addToCart(String productName) {
+        actions.click(rowButton(productName, "add-to-cart"));
+        actions.isDisplayed(rowButton(productName, "remove"));
+        return this;
+    }
+
+    @Step("Remove '{productName}' from cart (inventory page)")
+    public InventoryPage removeFromCart(String productName) {
+        actions.click(rowButton(productName, "remove"));
+        actions.isDisplayed(rowButton(productName, "add-to-cart"));
+        return this;
+    }
+
+    /** True when the row shows "Remove" (product is in the cart). */
+    public boolean isInCart(String productName) {
+        return actions.count(rowButton(productName, "remove")) > 0;
+    }
+
+    @Step("Open product '{productName}'")
+    public ProductDetailsPage openProduct(String productName) {
+        actions.click(rowElement(productName, "inventory-item-name"));
+        return new ProductDetailsPage();
     }
 }

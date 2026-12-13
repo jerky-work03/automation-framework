@@ -1,0 +1,26 @@
+[
+  {
+    "caseName": "Wrong password",
+    "username": "standard_user",
+    "password": "wrong_password",
+    "expectedError": "Username and password do not match"
+  },
+  {
+    "caseName": "Empty password",
+    "username": "standard_user",
+    "password": "",
+    "expectedError": "Password is required"
+  },
+  {
+    "caseName": "Empty username and password",
+    "username": "",
+    "password": "",
+    "expectedError": "Username is required"
+  },
+  {
+    "caseName": "Username with leading/trailing spaces",
+    "username": "  standard_user  ",
+    "password": "secret_sauce",
+    "expectedError": "Username and password do not match"
+  }
+]

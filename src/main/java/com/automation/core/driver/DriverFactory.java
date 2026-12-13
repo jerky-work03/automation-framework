@@ -3,11 +3,16 @@ package com.automation.core.driver;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.logging.Level;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.openqa.selenium.Capabilities;
 import org.openqa.selenium.Dimension;
+import org.openqa.selenium.PageLoadStrategy;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
@@ -15,6 +20,8 @@ import org.openqa.selenium.edge.EdgeDriver;
 import org.openqa.selenium.edge.EdgeOptions;
 import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.firefox.FirefoxOptions;
+import org.openqa.selenium.logging.LogType;
+import org.openqa.selenium.logging.LoggingPreferences;
 import org.openqa.selenium.remote.RemoteWebDriver;
 
 import com.automation.core.config.ConfigKeys;
@@ -27,6 +34,10 @@ import com.automation.core.config.ConfigManager;
 public final class DriverFactory {
 
     private static final Logger LOG = LogManager.getLogger(DriverFactory.class);
+
+    /** Chromium capability that keeps the browser console log readable via driver.manage().logs(). */
+    private static final String CHROME_LOGGING_PREFS = "goog:loggingPrefs";
+    private static final String EDGE_LOGGING_PREFS = "ms:loggingPrefs";
 
     private DriverFactory() {
     }
@@ -41,8 +52,18 @@ public final class DriverFactory {
         boolean headless = config.getBoolean(ConfigKeys.HEADLESS, false);
         boolean remote = config.getBoolean(ConfigKeys.REMOTE, false);
 
-        Capabilities options = buildOptions(browser, headless);
-        LOG.info("Starting {} (headless={}, remote={})", browser, headless, remote);
+        PageLoadStrategy loadStrategy = PageLoadStrategy.fromString(
+                config.get(ConfigKeys.PAGE_LOAD_STRATEGY, "eager").trim().toLowerCase(Locale.ROOT));
+        if (loadStrategy == null) {
+            throw new IllegalStateException("Invalid " + ConfigKeys.PAGE_LOAD_STRATEGY + ": use eager, normal or none");
+        }
+        List<String> chromiumArgs = Arrays.stream(config.get(ConfigKeys.CHROMIUM_ARGS, "").split(","))
+                .map(String::trim)
+                .filter(arg -> !arg.isEmpty())
+                .toList();
+        Capabilities options = buildOptions(browser, headless, loadStrategy, chromiumArgs);
+        LOG.info("Starting {} (headless={}, remote={}, pageLoad={}, chromiumArgs={})",
+                browser, headless, remote, loadStrategy, chromiumArgs);
 
         WebDriver driver = remote ? createRemote(options, config.getRequired(ConfigKeys.GRID_URL))
                 : createLocal(browser, options);
@@ -51,11 +72,15 @@ public final class DriverFactory {
         return driver;
     }
 
-    private static Capabilities buildOptions(BrowserType browser, boolean headless) {
+    private static Capabilities buildOptions(BrowserType browser, boolean headless, PageLoadStrategy loadStrategy,
+                                             List<String> chromiumArgs) {
         return switch (browser) {
             case CHROME -> {
                 ChromeOptions options = new ChromeOptions();
+                options.setPageLoadStrategy(loadStrategy);
                 options.addArguments("--disable-notifications", "--disable-search-engine-choice-screen");
+                options.addArguments(chromiumArgs);
+                options.setCapability(CHROME_LOGGING_PREFS, browserLogPrefs());
                 if (headless) {
                     options.addArguments("--headless=new");
                 }
@@ -63,7 +88,11 @@ public final class DriverFactory {
             }
             case EDGE -> {
                 EdgeOptions options = new EdgeOptions();
+                options.setPageLoadStrategy(loadStrategy);
                 options.addArguments("--disable-notifications");
+                options.addArguments(chromiumArgs);
+                options.setCapability(CHROME_LOGGING_PREFS, browserLogPrefs());
+                options.setCapability(EDGE_LOGGING_PREFS, browserLogPrefs());
                 if (headless) {
                     options.addArguments("--headless=new");
                 }
@@ -71,12 +100,20 @@ public final class DriverFactory {
             }
             case FIREFOX -> {
                 FirefoxOptions options = new FirefoxOptions();
+                options.setPageLoadStrategy(loadStrategy);
                 if (headless) {
                     options.addArguments("-headless");
                 }
                 yield options;
             }
         };
+    }
+
+    /** Captures every console entry; GEN-05 filters by level. Firefox does not support this log type. */
+    private static LoggingPreferences browserLogPrefs() {
+        LoggingPreferences prefs = new LoggingPreferences();
+        prefs.enable(LogType.BROWSER, Level.ALL);
+        return prefs;
     }
 
     private static WebDriver createLocal(BrowserType browser, Capabilities options) {
