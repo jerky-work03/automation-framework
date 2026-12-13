@@ -34,7 +34,7 @@ jobs:
       site: ${{ matrix.site }}
       suite: regression
       browser: ${{ matrix.browser }}
-      ref: develop
+      ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'develop' }}  # TEMP: PR branch while validating
       artifact-name: nightly-${{ matrix.site }}-${{ matrix.browser }}
     secrets: inherit
 
