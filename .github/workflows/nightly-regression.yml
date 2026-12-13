@@ -31,7 +31,7 @@ jobs:
           - { site: demo_site,      suite: regression,    browser: edge,    grid: false, name: demo_site-edge }
           - { site: restful_booker, suite: regression,    browser: chrome,  grid: false, name: restful_booker }
           # Smoke on Chrome + Firefox + Edge through Selenium Grid (docker-compose.yml)
-          - { site: demo_site,      suite: cross-browser, browser: chrome,  grid: true,  name: grid-cross-browser }
+          - { site: demo_site,      suite: cross-browser, browser: all,     grid: true,  name: grid-cross-browser }
     uses: ./.github/workflows/run-tests.yml
     with:
       site: ${{ matrix.site }}

@@ -72,7 +72,10 @@ jobs:
           [[ "$SITE" =~ ^[a-z0-9_]+$ ]]      || { echo "::error::Invalid site '$SITE'"; exit 1; }
           [[ "$TEST_ENV" =~ ^[a-z0-9_-]+$ ]] || { echo "::error::Invalid env '$TEST_ENV'"; exit 1; }
           [[ -f "src/test/resources/testng/$SUITE.xml" ]] || { echo "::error::Unknown suite '$SUITE'"; exit 1; }
-          [[ "$BROWSER" =~ ^(chrome|firefox|edge)$ ]] || { echo "::error::Invalid browser '$BROWSER'"; exit 1; }
+          [[ "$BROWSER" =~ ^(chrome|firefox|edge|all)$ ]] || { echo "::error::Invalid browser '$BROWSER'"; exit 1; }
+          if [[ "$BROWSER" == all && "$SUITE" != cross-browser ]]; then
+            echo "::error::browser=all only works with suite=cross-browser"; exit 1
+          fi
           if [[ "$SUITE" != generic && "$SUITE" != framework && ! -f "src/test/resources/sites/$SITE.properties" ]]; then
             echo "::error::No src/test/resources/sites/$SITE.properties - unknown site '$SITE'"; exit 1
           fi
@@ -98,7 +101,11 @@ jobs:
           # MY_SITE_PASSWORD: ${{ secrets.MY_SITE_PASSWORD }}
           # (ConfigManager reads env var MY_SITE_PASSWORD for key my.site.password)
         run: |
-          args=(-B clean test "-Dsuite=$SUITE" "-Dsite=$SITE" "-Dbrowser=$BROWSER" "-Denv=$TEST_ENV" -Dheadless=true)
+          args=(-B clean test "-Dsuite=$SUITE" "-Dsite=$SITE" "-Denv=$TEST_ENV" -Dheadless=true)
+          # cross-browser sets the browser per <test> in its XML; -Dbrowser would override all of them
+          if [[ "$SUITE" != cross-browser ]]; then
+            args+=("-Dbrowser=$BROWSER")
+          fi
           if [[ -n "$GENERIC_URLS_INPUT" ]]; then
             args+=("-Dgeneric.urls=$GENERIC_URLS_INPUT")
           fi
