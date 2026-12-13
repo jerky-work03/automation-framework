@@ -9,8 +9,6 @@ on:
   schedule:
     - cron: '0 18 * * *'
   workflow_dispatch:
-  pull_request:  # TEMP: validate matrix on PR #5, removed before merge
-    branches: [develop]
 
 permissions:
   contents: read
@@ -34,7 +32,7 @@ jobs:
       site: ${{ matrix.site }}
       suite: regression
       browser: ${{ matrix.browser }}
-      ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'develop' }}  # TEMP: PR branch while validating
+      ref: develop
       artifact-name: nightly-${{ matrix.site }}-${{ matrix.browser }}
     secrets: inherit
 
