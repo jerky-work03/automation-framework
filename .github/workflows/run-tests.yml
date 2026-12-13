@@ -1,0 +1,150 @@
+# Reusable workflow: run ONE suite for ONE site/browser, then publish results.
+# Called by pr-smoke.yml, nightly-regression.yml and manual-run.yml - do not trigger directly.
+#
+# Every input reaches the shell through env variables (never ${{ }} inside `run:`),
+# so a value typed into "Run workflow" cannot inject shell commands.
+name: run-tests
+
+on:
+  workflow_call:
+    inputs:
+      site:
+        type: string
+        default: demo_site
+      suite:
+        type: string
+        default: smoke
+      browser:
+        type: string
+        default: chrome
+      env:
+        type: string
+        default: staging
+      generic-urls:
+        type: string
+        default: ''
+      ref:
+        description: Git ref to test (empty = the ref that triggered the run)
+        type: string
+        default: ''
+      artifact-name:
+        description: Unique suffix for uploaded artifacts (matrix jobs must differ)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ inputs.suite }} / ${{ inputs.site }} / ${{ inputs.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      # allure-maven downloads Node + Allure CLI (~165 MB) into .allure/ - cache it
+      - name: Cache Allure CLI
+        uses: actions/cache@v6
+        with:
+          path: .allure
+          key: allure-cli-${{ runner.os }}-${{ hashFiles('pom.xml') }}
+
+      - name: Validate inputs
+        env:
+          SITE: ${{ inputs.site }}
+          SUITE: ${{ inputs.suite }}
+          BROWSER: ${{ inputs.browser }}
+          TEST_ENV: ${{ inputs.env }}
+        run: |
+          [[ "$SITE" =~ ^[a-z0-9_]+$ ]]      || { echo "::error::Invalid site '$SITE'"; exit 1; }
+          [[ "$TEST_ENV" =~ ^[a-z0-9_-]+$ ]] || { echo "::error::Invalid env '$TEST_ENV'"; exit 1; }
+          [[ -f "src/test/resources/testng/$SUITE.xml" ]] || { echo "::error::Unknown suite '$SUITE'"; exit 1; }
+          [[ "$BROWSER" =~ ^(chrome|firefox|edge)$ ]] || { echo "::error::Invalid browser '$BROWSER'"; exit 1; }
+          if [[ "$SUITE" != generic && "$SUITE" != framework && ! -f "src/test/resources/sites/$SITE.properties" ]]; then
+            echo "::error::No src/test/resources/sites/$SITE.properties - unknown site '$SITE'"; exit 1
+          fi
+
+      - name: Run tests
+        id: tests
+        env:
+          SITE: ${{ inputs.site }}
+          SUITE: ${{ inputs.suite }}
+          BROWSER: ${{ inputs.browser }}
+          TEST_ENV: ${{ inputs.env }}
+          GENERIC_URLS_INPUT: ${{ inputs.generic-urls }}
+          # Site credentials: map repository/environment secrets here, e.g.
+          # MY_SITE_PASSWORD: ${{ secrets.MY_SITE_PASSWORD }}
+          # (ConfigManager reads env var MY_SITE_PASSWORD for key my.site.password)
+        run: |
+          args=(-B clean test "-Dsuite=$SUITE" "-Dsite=$SITE" "-Dbrowser=$BROWSER" "-Denv=$TEST_ENV" -Dheadless=true)
+          if [[ -n "$GENERIC_URLS_INPUT" ]]; then
+            args+=("-Dgeneric.urls=$GENERIC_URLS_INPUT")
+          fi
+          mvn "${args[@]}"
+
+      - name: Test summary
+        if: always()
+        env:
+          SITE: ${{ inputs.site }}
+          SUITE: ${{ inputs.suite }}
+          BROWSER: ${{ inputs.browser }}
+          ARTIFACT: ${{ inputs.artifact-name }}
+        run: |
+          file=target/surefire-reports/testng-results.xml
+          {
+            echo "### $SUITE / $SITE / $BROWSER"
+            if [[ -f "$file" ]]; then
+              head=$(grep -m1 -o '<testng-results[^>]*>' "$file")
+              get() { echo "$head" | grep -o " $1=\"[0-9]*\"" | grep -o '[0-9]*'; }
+              echo "| Total | Passed | Failed | Skipped |"
+              echo "|---|---|---|---|"
+              echo "| $(get total) | $(get passed) | $(get failed) | $(get skipped) |"
+              failed=$(grep -o '<test-method[^>]*status="FAIL"[^>]*' "$file" | grep -o 'name="[^"]*"' | sort -u | sed 's/name="\(.*\)"/- `\1`/')
+              if [[ -n "$failed" ]]; then echo; echo "**Failed:**"; echo "$failed"; fi
+            else
+              echo "No TestNG results - the build failed before tests ran (compile/Checkstyle?)."
+            fi
+            echo
+            echo "Allure report: download artifact **allure-report-$ARTIFACT** (see README > CI)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Generate Allure report
+        if: always() && hashFiles('target/allure-results/*') != ''
+        run: mvn -B -q allure:report
+
+      - name: Upload Allure report
+        if: always() && hashFiles('target/allure-results/*') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-report-${{ inputs.artifact-name }}
+          path: target/site/allure-maven-plugin
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Upload Allure results (raw, for allure:serve)
+        if: always() && hashFiles('target/allure-results/*') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results-${{ inputs.artifact-name }}
+          path: target/allure-results
+          retention-days: 14
+
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-${{ inputs.artifact-name }}
+          path: |
+            target/logs
+            target/surefire-reports
+          retention-days: 7
+          if-no-files-found: ignore

@@ -1,0 +1,44 @@
+# Run any suite on demand: GitHub > Actions > manual-run > "Run workflow".
+# Pick the branch in the "Use workflow from" dropdown.
+name: manual-run
+
+on:
+  workflow_dispatch:
+    inputs:
+      site:
+        description: Site (folder under src/test/resources/sites, e.g. demo_site, restful_booker)
+        type: string
+        default: demo_site
+      suite:
+        description: Suite
+        type: choice
+        options: [smoke, regression, cross-browser, generic, framework]
+        default: smoke
+      browser:
+        description: Browser (ignored by cross-browser, which runs all three)
+        type: choice
+        options: [chrome, firefox, edge]
+        default: chrome
+      env:
+        description: Environment (reads sites/<site>-<env>.properties if present)
+        type: string
+        default: staging
+      generic_urls:
+        description: Only for suite=generic - comma-separated URLs you are ALLOWED to test (empty = site base.url)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    uses: ./.github/workflows/run-tests.yml
+    with:
+      site: ${{ inputs.site }}
+      suite: ${{ inputs.suite }}
+      browser: ${{ inputs.browser }}
+      env: ${{ inputs.env }}
+      generic-urls: ${{ inputs.generic_urls }}
+      artifact-name: manual-${{ github.run_number }}
+    secrets: inherit

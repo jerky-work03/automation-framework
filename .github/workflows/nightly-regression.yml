@@ -1,0 +1,102 @@
+# Full regression every night at 01:00 Vietnam time (18:00 UTC), UI on 3 browsers + API.
+#
+# NOTE: GitHub only runs `schedule` from the workflow file on the DEFAULT branch (main).
+# Until develop is released into main, start it by hand: Actions > nightly-regression > Run workflow.
+# The run tests the `develop` branch (where the latest work is), not the branch holding this file.
+name: nightly-regression
+
+on:
+  schedule:
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-regression
+  cancel-in-progress: false
+
+jobs:
+  regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { site: demo_site,      browser: chrome }
+          - { site: demo_site,      browser: firefox }
+          - { site: demo_site,      browser: edge }
+          - { site: restful_booker, browser: chrome }
+    uses: ./.github/workflows/run-tests.yml
+    with:
+      site: ${{ matrix.site }}
+      suite: regression
+      browser: ${{ matrix.browser }}
+      ref: develop
+      artifact-name: nightly-${{ matrix.site }}-${{ matrix.browser }}
+    secrets: inherit
+
+  # Slack message when anything failed. Set repository secret SLACK_WEBHOOK_URL (Incoming Webhook)
+  # to enable; without it this job just logs a skip. GitHub also e-mails failed scheduled runs
+  # to the person who last changed the cron line.
+  notify:
+    needs: regression
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Post to Slack
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [[ -z "$SLACK_WEBHOOK_URL" ]]; then
+            echo "SLACK_WEBHOOK_URL not set - skipping Slack notification"; exit 0
+          fi
+          payload=$(jq -n --arg text ":red_circle: Nightly regression FAILED in $REPO - $RUN_URL" '{text: $text}')
+          curl -fsS -X POST -H 'Content-Type: application/json' --data "$payload" "$SLACK_WEBHOOK_URL"
+
+  # Optional: publish all nightly Allure reports to GitHub Pages.
+  # Off by default - GitHub Pages on a PRIVATE repo needs a paid plan (Pro/Team/Enterprise).
+  # To enable: Settings > Pages > Source = "GitHub Actions", then repository variable ALLURE_PAGES=true.
+  pages-build:
+    needs: regression
+    if: always() && vars.ALLURE_PAGES == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download nightly reports
+        uses: actions/download-artifact@v8
+        with:
+          pattern: allure-report-nightly-*
+          path: site
+      - name: Build index page
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Nightly Allure reports</title></head><body>'
+            echo "<h1>Nightly regression - $(date -u '+%Y-%m-%d %H:%M UTC')</h1><ul>"
+            for d in site/*/; do
+              n=$(basename "$d"); echo "<li><a href=\"$n/index.html\">${n#allure-report-nightly-}</a></li>"
+            done
+            echo "</ul><p><a href=\"$RUN_URL\">GitHub Actions run</a></p></body></html>"
+          } > site/index.html
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  pages-deploy:
+    needs: pages-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

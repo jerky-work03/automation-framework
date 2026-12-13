@@ -192,6 +192,25 @@ gh pr create --base develop          # open a PR into develop, fill in the templ
 - Never push directly to `main` / `develop`; merge with **Squash and merge**.
 - Only the Lead merges into `main` (release).
 
+### CI from the terminal (GitHub CLI)
+
+```bash
+gh pr checks                                   # status of pr-smoke on the current branch's PR
+gh run list --limit 5                          # latest workflow runs
+gh run watch                                   # follow a running workflow live
+
+# Manual run with parameters (same as Actions > manual-run > Run workflow)
+gh workflow run manual-run.yml --ref develop -f site=demo_site -f suite=regression -f browser=firefox
+gh workflow run manual-run.yml --ref develop -f suite=generic -f generic_urls=https://example.com
+gh workflow run nightly-regression.yml --ref develop   # start the nightly by hand
+
+# Download the Allure results of a run and open them locally
+gh run download <run-id> -n allure-results-<name> -D target/allure-results
+mvn allure:serve
+```
+
+Details (artifacts, Slack, GitHub Pages, secrets): README.md > **CI (GitHub Actions)**.
+
 ---
 
 ## 9. Common problems

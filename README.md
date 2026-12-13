@@ -79,6 +79,30 @@ mvn allure:report                      # hoặc sinh HTML tĩnh: target/site/all
 - Mỗi thao tác trong `WebActions` / Page Object hiện thành một step.
 - Tab Environment: site, env, browser, base URL, Java, OS.
 
+## CI (GitHub Actions)
+
+| Workflow | Khi nào chạy | Nội dung |
+|---|---|---|
+| `pr-smoke` | Mỗi PR vào `develop` / `main` (bỏ qua PR chỉ sửa `.md`/`docs/`) | Compile + Checkstyle → smoke `demo_site`, smoke `restful_booker`, self-test `framework` (Chrome headless) |
+| `nightly-regression` | 01:00 giờ VN hằng đêm, hoặc bấm tay | Regression `demo_site` trên Chrome/Firefox/Edge + `restful_booker` (API), test nhánh `develop` |
+| `manual-run` | Bấm tay: Actions → manual-run → *Run workflow* | Tự chọn site, suite, browser, env, generic URLs |
+
+Cả 3 dùng chung `.github/workflows/run-tests.yml`.
+
+- **Xem kết quả:** trang của lần chạy → bảng tóm tắt (tổng/pass/fail + tên test fail). Báo cáo Allure ở mục
+  *Artifacts*: `allure-report-<tên>` (HTML) và `allure-results-<tên>` (kết quả thô), giữ 14 ngày.
+- **Mở báo cáo đã tải về:** báo cáo Allure cần chạy qua web server, không mở trực tiếp `index.html` được. Dễ nhất:
+  giải nén `allure-results-<tên>` vào `target/allure-results` rồi chạy `mvn allure:serve`.
+- **Nightly theo lịch** chỉ chạy khi file workflow có trên nhánh mặc định (`main`). Trước khi release `develop`
+  → `main`, chạy tay: Actions → nightly-regression → *Run workflow*.
+- **Thông báo:** đặt secret `SLACK_WEBHOOK_URL` (Slack Incoming Webhook) để nhận tin khi nightly fail. GitHub cũng
+  tự gửi email khi lần chạy theo lịch bị fail.
+- **GitHub Pages (tùy chọn, mặc định tắt):** repo private cần gói trả phí mới có Pages. Khi có: Settings → Pages →
+  Source = *GitHub Actions*, rồi tạo repository variable `ALLURE_PAGES=true` → nightly đăng báo cáo lên Pages.
+- **Mật khẩu/token của site:** lưu ở GitHub Secrets, rồi map thành biến môi trường trong bước *Run tests* của
+  `run-tests.yml` (ví dụ `MY_SITE_PASSWORD: ${{ secrets.MY_SITE_PASSWORD }}`). Không bao giờ ghi vào file.
+- Trên CI biến `CI=true` có sẵn → retry tự động 1 lần.
+
 ## Retry & dữ liệu test
 - `retry.count` để trống = tự động: **1 lần trên CI** (`CI=true`), **0 ở local**. Ép giá trị: `-Dretry.count=1`.
 - JSON: `JsonReader.readList(TestDataPaths.forCurrentSite("login-data.json"), LoginCase.class)` →
