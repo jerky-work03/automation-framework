@@ -79,6 +79,23 @@ mvn allure:report                      # hoặc sinh HTML tĩnh: target/site/all
 - Mỗi thao tác trong `WebActions` / Page Object hiện thành một step.
 - Tab Environment: site, env, browser, base URL, Java, OS.
 
+## Selenium Grid (Docker)
+
+Chạy test trên Grid thay vì trình duyệt cài trên máy. Cần Docker (Docker Desktop trên Windows/Mac).
+
+```bash
+docker compose up -d --wait                                   # hub + node Chrome, Firefox, Edge
+mvn clean test -Dremote=true -Dgrid.url=http://localhost:4444 -Dbrowser=firefox
+mvn clean test -Dremote=true -Dgrid.url=http://localhost:4444 -Dsuite=cross-browser   # cả 3 trình duyệt
+docker compose down
+```
+- Giao diện Grid: http://localhost:4444/ui. Xem trực tiếp trình duyệt đang chạy (noVNC, mật khẩu `secret`):
+  Chrome :7900, Firefox :7901, Edge :7902. Muốn nhìn thấy giao diện thì chạy với `-Dheadless=false`.
+- Mỗi node mặc định chạy **2 phiên** song song: `NODE_MAX_SESSIONS=4 docker compose up -d` để tăng (mỗi trình duyệt
+  tốn ~1 GB RAM). Test vượt quá số phiên sẽ xếp hàng chờ tối đa 5 phút.
+- Image được ghim cùng phiên bản Selenium trong `pom.xml`. Khi nâng Selenium, đổi tag trong `docker-compose.yml`.
+- Trên CI: nightly chạy `cross-browser` qua Grid; `manual-run` có ô **grid**.
+
 ## CI (GitHub Actions)
 
 | Workflow | Khi nào chạy | Nội dung |
