@@ -10,8 +10,6 @@ on:
   schedule:
     - cron: '0 18 * * *'
   workflow_dispatch:
-  pull_request:  # TEMP: validate grid on PR, removed before merge
-    branches: [develop]
 
 permissions:
   contents: read
@@ -38,7 +36,7 @@ jobs:
       suite: ${{ matrix.suite }}
       browser: ${{ matrix.browser }}
       grid: ${{ matrix.grid }}
-      ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'develop' }}  # TEMP
+      ref: develop
       artifact-name: nightly-${{ matrix.name }}
     secrets: inherit
 

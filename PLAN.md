@@ -106,7 +106,7 @@ mvn clean test -Dsite=demo_site -Denv=staging -Dbrowser=chrome -Dsuite=smoke
 mvn clean test -Dsuite=generic -Dgeneric.urls=https://example.com -Dheadless=true
 
 # Chạy trên Selenium Grid
-mvn clean test -Dsite=demo_site -Dremote=true -DgridUrl=http://localhost:4444
+mvn clean test -Dsite=demo_site -Dremote=true -Dgrid.url=http://localhost:4444
 
 # Xem báo cáo
 allure serve target/allure-results
@@ -183,8 +183,8 @@ allure serve target/allure-results
 - **Deliverable:** Pipeline xanh, link báo cáo công khai trong team
 
 ### Phase 6 — Ổn định & mở rộng (Tuần 8+)
-- [ ] Selenium Grid bằng Docker Compose
-- [ ] Rà soát flaky test, tối ưu thời gian chạy
+- [x] Selenium Grid bằng Docker Compose (`docker-compose.yml`; nightly chạy cross-browser qua Grid)
+- [x] Rà soát flaky test, tối ưu thời gian chạy: quét 11 lần chạy CI, chỉ 1 test phải retry (menu logout, đã sửa); Firefox khởi động chậm (~8 s local, ~21 s trên CI) là giới hạn của trình duyệt, giữ nguyên "mỗi test 1 trình duyệt mới" để test độc lập
 - [ ] Visual regression (tùy chọn)
 - [ ] Release **v1.0**
 - **Deliverable:** Framework v1.0 + tài liệu đầy đủ

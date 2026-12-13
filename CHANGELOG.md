@@ -1,0 +1,35 @@
+# Changelog
+
+Format: [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
+
+## [1.0.0] - 2026-12-13
+
+First stable release: a Java 17 / Selenium 4 / TestNG framework for testing any website, UI and API.
+
+### Core (phase 1-2)
+- Layered config: `-D` > env var > `sites/<site>.local.properties` > `<site>-<env>.properties` > `<site>.properties`
+  > `config/default.properties`.
+- Thread-safe drivers (Chrome, Firefox, Edge; local or Selenium Grid), explicit waits only, `WebActions` with
+  logging and Allure steps, `BasePage` / `BaseComponent`.
+- Allure 3 report: steps, environment tab, screenshot + URL + sanitized page source on failure.
+- Retry once on CI only; test data from JSON, Excel and Datafaker.
+- Secrets never reach logs or reports (`typeSecret`, masked API headers and fields).
+
+### Generic checks (phase 3)
+- GEN-01..GEN-10 for any URL: page load, load time, broken links, images, console errors, SEO, responsive,
+  accessibility (axe-core), security headers, favicon / 404 page.
+
+### Sites (phase 4)
+- `demo_site` (saucedemo): login, inventory, sorting, cart, checkout, session - 26 regression tests.
+- `restful_booker`: REST Assured API tests with JSON schema validation - 12 tests.
+- Per-site test selection with `-Dsite`; guide in `docs/ADD_NEW_SITE.md`.
+
+### CI/CD (phase 5)
+- GitHub Actions: `pr-smoke` on every PR, `nightly-regression` (3 browsers + API + Grid), `manual-run`.
+- Job summary with failed tests, Allure report/results as artifacts, optional Slack and GitHub Pages.
+
+### Stability (phase 6)
+- Selenium Grid via `docker-compose.yml` (hub + Chrome/Firefox/Edge nodes), `grid` option in CI.
+- `chromium.args` config (CI passes `--no-sandbox` for Edge on Ubuntu runners).
+- Flaky review: the only retried test on CI (burger menu click lost under eager page load) fixed.
+- Fixed: CI passed `-Dbrowser` to the cross-browser suite, so it ran on Chrome only.
