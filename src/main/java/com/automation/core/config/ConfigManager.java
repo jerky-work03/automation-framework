@@ -15,6 +15,7 @@ import org.apache.logging.log4j.Logger;
  * <ol>
  *   <li>JVM system property ({@code -Dkey=value})</li>
  *   <li>Environment variable ({@code KEY_NAME}, e.g. {@code base.url -> BASE_URL})</li>
+ *   <li>{@code sites/<site>.local.properties} — personal secrets on a developer machine, git-ignored</li>
  *   <li>{@code sites/<site>-<env>.properties}</li>
  *   <li>{@code sites/<site>.properties}</li>
  *   <li>{@code config/default.properties}</li>
@@ -40,6 +41,9 @@ public final class ConfigManager {
             loadFromClasspath(SITES_DIR + site + ".properties", false);
             if (env != null && !env.isBlank()) {
                 loadFromClasspath(SITES_DIR + site + "-" + env + ".properties", false);
+            }
+            if (loadFromClasspath(SITES_DIR + site + ".local.properties", false)) {
+                LOG.info("Loaded local overrides sites/{}.local.properties (git-ignored)", site);
             }
         }
         LOG.info("Configuration loaded: site={}, env={}", site, env);
@@ -110,19 +114,21 @@ public final class ConfigManager {
         return key.replace('.', '_').replace('-', '_').toUpperCase(Locale.ROOT);
     }
 
-    private void loadFromClasspath(String path, boolean required) {
+    /** Returns true when the file existed and was loaded. */
+    private boolean loadFromClasspath(String path, boolean required) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(path)) {
             if (in == null) {
                 if (required) {
                     throw new IllegalStateException("Config file not found on classpath: " + path);
                 }
                 LOG.debug("Optional config file not found: {}", path);
-                return;
+                return false;
             }
             Properties props = new Properties();
             props.load(new InputStreamReader(in, StandardCharsets.UTF_8));
             fileProperties.putAll(props);
             LOG.debug("Loaded config file: {}", path);
+            return true;
         } catch (IOException e) {
             throw new IllegalStateException("Cannot read config file: " + path, e);
         }

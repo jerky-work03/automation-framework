@@ -36,7 +36,7 @@ public class WebActions {
     public void open(String url) {
         LOG.info("Open URL: {}", url);
         driver().get(url);
-        WaitUtils.pageLoaded();
+        WaitUtils.domReady();
     }
 
     @Step("Click {locator}")

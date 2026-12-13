@@ -4,6 +4,7 @@ Framework kiểm thử tự động dùng chung cho mọi website — Selenium 4
 
 - Kế hoạch: [PLAN.md](PLAN.md)
 - Quy tắc team: [TEAM_RULES.md](TEAM_RULES.md)
+- Thêm website mới: [docs/ADD_NEW_SITE.md](docs/ADD_NEW_SITE.md)
 - **Toàn bộ lệnh chạy: [COMMANDS.md](COMMANDS.md)** (suite, tham số, generic checks, Allure, debug, lỗi thường gặp)
 
 ## Yêu cầu
@@ -105,11 +106,12 @@ Log: console + `target/logs/automation.log`.
 src/main/java/com/automation/core/
   config/    ConfigManager, ConfigKeys
   driver/    DriverFactory, DriverManager (ThreadLocal), BrowserType
-  base/      BasePage, BaseComponent
+  base/      BasePage, BaseComponent, BaseApiClient
+  api/       AllureApiFilter — ghi request/response vào Allure (đã che secret)
   actions/   WebActions — mọi thao tác element đi qua đây
   waits/     WaitUtils — explicit wait
   listeners/ FailureArtifactsListener, RetryAnalyzer/RetryTransformer, AllureEnvironmentListener
-  reporting/ AllureAttachments
+  reporting/ AllureAttachments, SecretMasker
 src/main/java/com/automation/generic/
              CheckResult, GenericConfig, GenericUrls, HttpProbe + 1 checker cho mỗi nhóm GEN-xx
 src/main/java/com/automation/utils/
@@ -118,7 +120,7 @@ src/test/java/com/automation/
   base/      BaseTest
   framework/ Self-test của framework (group "framework"), fixture server local
   generic/tests/ GenericBrowserChecksTest, GenericHttpChecksTest
-  sites/<site>/pages | data | tests
+  sites/<site>/pages | components | api | model | data | support | tests
 src/test/resources/
   sites/     <site>.properties
   testdata/  <site>/*.json | *.xlsx
@@ -127,9 +129,14 @@ src/test/resources/
 ```
 
 ## Thêm website mới
-Xem checklist tại [TEAM_RULES.md — mục 7](TEAM_RULES.md#7-thêm-website-mới--checklist). Dùng `sites/demo_site` làm mẫu.
+Xem hướng dẫn từng bước: **[docs/ADD_NEW_SITE.md](docs/ADD_NEW_SITE.md)** (UI và API, có code mẫu).
+Checklist rút gọn: [TEAM_RULES.md — mục 7](TEAM_RULES.md#7-thêm-website-mới--checklist).
 
 ## Site được hỗ trợ
 | Site | URL | Ghi chú |
 |---|---|---|
-| `demo_site` | https://www.saucedemo.com | Site mẫu công khai |
+| `demo_site` | https://www.saucedemo.com | UI E2E: login, inventory, giỏ hàng, checkout, session (site mặc định) |
+| `restful_booker` | https://restful-booker.herokuapp.com | API: auth, CRUD booking, JSON schema — `-Dsite=restful_booker` |
+
+> Mỗi lần chạy chỉ chạy test của **một** site (`-Dsite`), do `SiteFilterInterceptor` lọc theo package
+> `com.automation.sites.<site>`. Generic checks và self-test framework không bị lọc.

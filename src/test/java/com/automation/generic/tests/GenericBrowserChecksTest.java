@@ -13,6 +13,7 @@ import com.automation.base.BaseTest;
 import com.automation.core.actions.WebActions;
 import com.automation.core.config.ConfigKeys;
 import com.automation.core.driver.DriverManager;
+import com.automation.core.waits.WaitUtils;
 import com.automation.generic.AccessibilityChecker;
 import com.automation.generic.ConsoleLogChecker;
 import com.automation.generic.FaviconAndNotFoundChecker;
@@ -50,7 +51,7 @@ public class GenericBrowserChecksTest extends BaseTest {
     @Severity(SeverityLevel.BLOCKER)
     public void verifyPageLoadsWithHttp200AndTitle(String url) {
         skipIfDisabled(generic, "GEN-01");
-        actions.open(url);
+        openFully(url);
         verify(PageLoadChecker.checkAvailability(driver(), url, probe));
     }
 
@@ -58,7 +59,7 @@ public class GenericBrowserChecksTest extends BaseTest {
     @Severity(SeverityLevel.NORMAL)
     public void verifyPageLoadTimeIsUnderLimit(String url) {
         skipIfDisabled(generic, "GEN-02");
-        actions.open(url);
+        openFully(url);
         verify(PageLoadChecker.checkLoadTime(driver(), generic.loadMaxMillis(), pageLoadTimeout()));
     }
 
@@ -66,7 +67,7 @@ public class GenericBrowserChecksTest extends BaseTest {
     @Severity(SeverityLevel.CRITICAL)
     public void verifyNoBrokenLinks(String url) {
         skipIfDisabled(generic, "GEN-03");
-        actions.open(url);
+        openFully(url);
         verify(LinkChecker.check(driver(), probe, generic));
     }
 
@@ -74,7 +75,7 @@ public class GenericBrowserChecksTest extends BaseTest {
     @Severity(SeverityLevel.NORMAL)
     public void verifyNoBrokenImages(String url) {
         skipIfDisabled(generic, "GEN-04");
-        actions.open(url);
+        openFully(url);
         verify(ImageChecker.check(driver(), probe, Duration.ofSeconds(10)));
     }
 
@@ -82,7 +83,7 @@ public class GenericBrowserChecksTest extends BaseTest {
     @Severity(SeverityLevel.NORMAL)
     public void verifyNoConsoleErrors(String url) {
         skipIfDisabled(generic, "GEN-05");
-        actions.open(url);
+        openFully(url);
         verify(ConsoleLogChecker.check(driver(), generic.consoleIgnore()));
     }
 
@@ -90,7 +91,7 @@ public class GenericBrowserChecksTest extends BaseTest {
     @Severity(SeverityLevel.MINOR)
     public void verifyBasicSeo(String url) {
         skipIfDisabled(generic, "GEN-06");
-        actions.open(url);
+        openFully(url);
         verify(SeoChecker.check(driver()));
     }
 
@@ -98,7 +99,7 @@ public class GenericBrowserChecksTest extends BaseTest {
     @Severity(SeverityLevel.NORMAL)
     public void verifyNoHorizontalScrollOnViewports(String url) {
         skipIfDisabled(generic, "GEN-07");
-        actions.open(url);
+        openFully(url);
         verify(ResponsiveChecker.check(driver(), generic.viewports(), pageLoadTimeout()));
     }
 
@@ -106,7 +107,7 @@ public class GenericBrowserChecksTest extends BaseTest {
     @Severity(SeverityLevel.NORMAL)
     public void verifyNoCriticalAccessibilityViolations(String url) {
         skipIfDisabled(generic, "GEN-08");
-        actions.open(url);
+        openFully(url);
         verify(AccessibilityChecker.check(driver(), generic.a11yFailImpacts()));
     }
 
@@ -114,8 +115,14 @@ public class GenericBrowserChecksTest extends BaseTest {
     @Severity(SeverityLevel.MINOR)
     public void verifyFaviconLoads(String url) {
         skipIfDisabled(generic, "GEN-10");
-        actions.open(url);
+        openFully(url);
         verify(FaviconAndNotFoundChecker.checkFavicon(driver(), probe));
+    }
+
+    /** Generic checks measure the whole page, so wait for the full load event (not just DOM ready). */
+    private void openFully(String url) {
+        actions.open(url);
+        WaitUtils.fullyLoaded(pageLoadTimeout());
     }
 
     private WebDriver driver() {

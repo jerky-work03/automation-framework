@@ -67,7 +67,8 @@ public class GenericCheckersSelfTest extends BaseTest {
     public void verifyPageLoadChecks() {
         actions.open(server.url("/good"));
         assertPassed(PageLoadChecker.checkAvailability(driver(), server.url("/good"), probe));
-        assertPassed(PageLoadChecker.checkLoadTime(driver(), 5000, WAIT));
+        // Generous limit: this self-test checks the logic (pass under limit, fail over it), not machine speed.
+        assertPassed(PageLoadChecker.checkLoadTime(driver(), 60_000, WAIT));
         assertThat(PageLoadChecker.checkLoadTime(driver(), -1, WAIT).problems())
                 .as("Ngưỡng âm phải luôn fail").singleElement().asString().contains("limit -1 ms");
 

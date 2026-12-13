@@ -6,6 +6,9 @@ public final class ConfigKeys {
     public static final String SITE = "site";
     public static final String ENV = "env";
     public static final String BASE_URL = "base.url";
+    /** Root of the site's API; falls back to {@link #BASE_URL} when empty. */
+    public static final String API_BASE_URL = "api.base.url";
+    public static final String API_TIMEOUT = "api.timeout";
 
     public static final String BROWSER = "browser";
     public static final String HEADLESS = "headless";
@@ -15,6 +18,8 @@ public final class ConfigKeys {
     public static final String REMOTE = "remote";
     public static final String GRID_URL = "grid.url";
 
+    /** Selenium page load strategy: eager (default, DOM ready) | normal (all resources) | none. */
+    public static final String PAGE_LOAD_STRATEGY = "page.load.strategy";
     public static final String TIMEOUT_EXPLICIT = "timeout.explicit";
     public static final String TIMEOUT_PAGE_LOAD = "timeout.page.load";
     public static final String TIMEOUT_SCRIPT = "timeout.script";

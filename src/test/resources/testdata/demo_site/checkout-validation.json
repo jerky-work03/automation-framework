@@ -1,0 +1,23 @@
+[
+  {
+    "caseName": "Missing first name",
+    "firstName": "",
+    "lastName": "Nguyen",
+    "postalCode": "700000",
+    "expectedError": "First Name is required"
+  },
+  {
+    "caseName": "Missing last name",
+    "firstName": "An",
+    "lastName": "",
+    "postalCode": "700000",
+    "expectedError": "Last Name is required"
+  },
+  {
+    "caseName": "Missing postal code",
+    "firstName": "An",
+    "lastName": "Nguyen",
+    "postalCode": "",
+    "expectedError": "Postal Code is required"
+  }
+]

@@ -1,6 +1,7 @@
 <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
 <suite name="Regression Suite" parallel="methods" thread-count="4" data-provider-thread-count="3" verbose="1">
     <listeners>
+        <listener class-name="com.automation.core.listeners.SiteFilterInterceptor"/>
         <listener class-name="com.automation.core.listeners.RetryTransformer"/>
         <listener class-name="com.automation.core.listeners.FailureArtifactsListener"/>
         <listener class-name="com.automation.core.listeners.AllureEnvironmentListener"/>
