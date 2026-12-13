@@ -174,6 +174,7 @@ ci: add firefox to nightly matrix
 - **Tuyệt đối không commit** mật khẩu, token, API key, cookie, dữ liệu khách hàng thật.
   - Local: file `*.local.properties` hoặc `.env` (đã nằm trong `.gitignore`).
   - CI: **GitHub Secrets / Environments**, đọc qua biến môi trường.
+    Map secret → biến môi trường trong bước *Run tests* của `.github/workflows/run-tests.yml`; không truyền secret qua input của `manual-run` (input hiện trong log).
 - Chỉ test trên môi trường **dev / staging**. Chạy trên **production** chỉ được phép với suite chỉ-đọc (`generic`, `smoke` không tạo dữ liệu) và phải có Lead đồng ý.
 - **Chỉ chạy generic checks lên website mà team được phép kiểm thử.** Không quét link/tải trang hàng loạt vào website của bên thứ ba khi chưa có sự cho phép; tôn trọng rate limit.
 - Lỡ commit secret → báo Lead **ngay**, thu hồi/đổi secret, sau đó mới xóa khỏi lịch sử Git.

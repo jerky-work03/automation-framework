@@ -67,6 +67,7 @@ mvn clean test -Dsuite=regression -Dsite=demo_site -Denv=staging -Dbrowser=edge 
 | `-Dbase.url=` | per site | Override the site's root URL |
 | `-Dpage.load.strategy=` | `eager` | `eager` = continue at DOM ready (page objects wait for their own elements); `normal` = wait for every resource |
 | `-Dretry.count=` | auto | Empty = 1 on CI, 0 locally. `-Dretry.count=1` to force a retry locally |
+| `-Dchromium.args=` | empty | Extra Chrome/Edge arguments, comma-separated. CI sets `--no-sandbox,--disable-dev-shm-usage` (Edge on Ubuntu) |
 | `-Dremote=true -Dgrid.url=` | `false` | Run on Selenium Grid, e.g. `http://localhost:4444` |
 
 > Every config key can be overridden with `-Dkey=value` or an environment variable `KEY_NAME`
@@ -191,6 +192,26 @@ gh pr create --base develop          # open a PR into develop, fill in the templ
 
 - Never push directly to `main` / `develop`; merge with **Squash and merge**.
 - Only the Lead merges into `main` (release).
+
+### CI from the terminal (GitHub CLI)
+
+```bash
+gh pr checks                                   # status of pr-smoke on the current branch's PR
+gh run list --limit 5                          # latest workflow runs
+gh run watch                                   # follow a running workflow live
+
+# Manual run with parameters (same as Actions > manual-run > Run workflow).
+# Works only after the workflow exists on main (first release of develop into main).
+gh workflow run manual-run.yml --ref develop -f site=demo_site -f suite=regression -f browser=firefox
+gh workflow run manual-run.yml --ref develop -f suite=generic -f generic_urls=https://example.com
+gh workflow run nightly-regression.yml --ref develop   # start the nightly by hand
+
+# Download the Allure results of a run and open them locally
+gh run download <run-id> -n allure-results-<name> -D target/allure-results
+mvn allure:serve
+```
+
+Details (artifacts, Slack, GitHub Pages, secrets): README.md > **CI (GitHub Actions)**.
 
 ---
 

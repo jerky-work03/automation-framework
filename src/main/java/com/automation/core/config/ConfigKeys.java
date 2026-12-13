@@ -12,6 +12,8 @@ public final class ConfigKeys {
 
     public static final String BROWSER = "browser";
     public static final String HEADLESS = "headless";
+    /** Extra Chrome/Edge arguments, comma-separated (CI on Linux: --no-sandbox,--disable-dev-shm-usage). */
+    public static final String CHROMIUM_ARGS = "chromium.args";
     public static final String WINDOW_WIDTH = "window.width";
     public static final String WINDOW_HEIGHT = "window.height";
 

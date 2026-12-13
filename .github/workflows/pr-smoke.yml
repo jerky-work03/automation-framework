@@ -1,0 +1,53 @@
+# Every PR into develop/main: compile + Checkstyle, then smoke per site (Chrome headless)
+# and the framework self-tests. Target: < 10 minutes.
+name: pr-smoke
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.github/CODEOWNERS'
+      - '.github/pull_request_template.md'
+
+permissions:
+  contents: read
+
+# A new push to the same PR cancels the old run (saves Actions minutes)
+concurrency:
+  group: pr-smoke-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build & Checkstyle
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      # Checkstyle is bound to `validate`, so this fails on any violation
+      - name: Compile + Checkstyle
+        run: mvn -B test-compile
+
+  smoke:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { site: demo_site,      suite: smoke }
+          - { site: restful_booker, suite: smoke }
+          - { site: demo_site,      suite: framework }
+    uses: ./.github/workflows/run-tests.yml
+    with:
+      site: ${{ matrix.site }}
+      suite: ${{ matrix.suite }}
+      browser: chrome
+      artifact-name: pr-${{ matrix.suite }}-${{ matrix.site }}
+    secrets: inherit

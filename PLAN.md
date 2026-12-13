@@ -175,11 +175,11 @@ allure serve target/allure-results
 - **Deliverable:** Site mẫu làm template cho các site sau
 
 ### Phase 5 — CI/CD (Tuần 7)
-- [ ] `pr-smoke.yml`: build + checkstyle + smoke (Chrome headless) khi có PR
-- [ ] `nightly-regression.yml`: cron hằng đêm, matrix Chrome/Firefox/Edge, chạy song song
-- [ ] `manual-run.yml`: `workflow_dispatch` nhập `site`, `generic.urls`, `env`, `browser`, `suite`
-- [ ] Publish Allure lên GitHub Pages (giữ history)
-- [ ] Thông báo kết quả (Slack/Email) khi nightly fail
+- [x] `pr-smoke.yml`: build + checkstyle + smoke (Chrome headless) khi có PR
+- [x] `nightly-regression.yml`: cron hằng đêm, matrix Chrome/Firefox/Edge, chạy song song
+- [x] `manual-run.yml`: `workflow_dispatch` nhập `site`, `generic.urls`, `env`, `browser`, `suite`
+- [x] Báo cáo Allure: artifact mỗi lần chạy; GitHub Pages (tùy chọn, bật bằng biến `ALLURE_PAGES=true` — repo private cần gói trả phí)
+- [x] Thông báo khi nightly fail: Slack (secret `SLACK_WEBHOOK_URL`) + email mặc định của GitHub
 - **Deliverable:** Pipeline xanh, link báo cáo công khai trong team
 
 ### Phase 6 — Ổn định & mở rộng (Tuần 8+)

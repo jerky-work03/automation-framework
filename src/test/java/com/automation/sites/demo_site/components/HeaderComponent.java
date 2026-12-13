@@ -1,5 +1,7 @@
 package com.automation.sites.demo_site.components;
 
+import java.time.Duration;
+
 import org.openqa.selenium.By;
 
 import com.automation.core.base.BaseComponent;
@@ -17,6 +19,7 @@ public class HeaderComponent extends BaseComponent {
     private final By logoutLink = By.cssSelector("[data-test='logout-sidebar-link']");
     private final By resetAppStateLink = By.cssSelector("[data-test='reset-sidebar-link']");
     private final By closeMenuButton = By.id("react-burger-cross-btn");
+    private static final Duration MENU_OPEN_TIMEOUT = Duration.ofSeconds(2);
 
     public HeaderComponent() {
         super(By.cssSelector("[data-test='primary-header']"));
@@ -38,15 +41,26 @@ public class HeaderComponent extends BaseComponent {
 
     @Step("Logout")
     public LoginPage logout() {
-        actions.click(menuButton);
+        openMenu();
         actions.click(logoutLink);
         return new LoginPage();
     }
 
     @Step("Reset app state")
     public void resetAppState() {
-        actions.click(menuButton);
+        openMenu();
         actions.click(resetAppStateLink);
         actions.click(closeMenuButton);
+    }
+
+    /**
+     * Opens the burger menu. With page.load.strategy=eager the first click can land before React has attached
+     * its handler (seen on CI), so if the menu has not slid in after a short wait, click once more.
+     */
+    private void openMenu() {
+        actions.click(menuButton);
+        if (!actions.isDisplayed(logoutLink, MENU_OPEN_TIMEOUT)) {
+            actions.click(menuButton);
+        }
     }
 }

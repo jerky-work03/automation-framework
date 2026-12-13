@@ -3,6 +3,8 @@ package com.automation.core.driver;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.logging.Level;
 
@@ -55,8 +57,13 @@ public final class DriverFactory {
         if (loadStrategy == null) {
             throw new IllegalStateException("Invalid " + ConfigKeys.PAGE_LOAD_STRATEGY + ": use eager, normal or none");
         }
-        Capabilities options = buildOptions(browser, headless, loadStrategy);
-        LOG.info("Starting {} (headless={}, remote={}, pageLoad={})", browser, headless, remote, loadStrategy);
+        List<String> chromiumArgs = Arrays.stream(config.get(ConfigKeys.CHROMIUM_ARGS, "").split(","))
+                .map(String::trim)
+                .filter(arg -> !arg.isEmpty())
+                .toList();
+        Capabilities options = buildOptions(browser, headless, loadStrategy, chromiumArgs);
+        LOG.info("Starting {} (headless={}, remote={}, pageLoad={}, chromiumArgs={})",
+                browser, headless, remote, loadStrategy, chromiumArgs);
 
         WebDriver driver = remote ? createRemote(options, config.getRequired(ConfigKeys.GRID_URL))
                 : createLocal(browser, options);
@@ -65,12 +72,14 @@ public final class DriverFactory {
         return driver;
     }
 
-    private static Capabilities buildOptions(BrowserType browser, boolean headless, PageLoadStrategy loadStrategy) {
+    private static Capabilities buildOptions(BrowserType browser, boolean headless, PageLoadStrategy loadStrategy,
+                                             List<String> chromiumArgs) {
         return switch (browser) {
             case CHROME -> {
                 ChromeOptions options = new ChromeOptions();
                 options.setPageLoadStrategy(loadStrategy);
                 options.addArguments("--disable-notifications", "--disable-search-engine-choice-screen");
+                options.addArguments(chromiumArgs);
                 options.setCapability(CHROME_LOGGING_PREFS, browserLogPrefs());
                 if (headless) {
                     options.addArguments("--headless=new");
@@ -81,6 +90,7 @@ public final class DriverFactory {
                 EdgeOptions options = new EdgeOptions();
                 options.setPageLoadStrategy(loadStrategy);
                 options.addArguments("--disable-notifications");
+                options.addArguments(chromiumArgs);
                 options.setCapability(CHROME_LOGGING_PREFS, browserLogPrefs());
                 options.setCapability(EDGE_LOGGING_PREFS, browserLogPrefs());
                 if (headless) {
