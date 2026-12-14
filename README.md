@@ -6,6 +6,29 @@ Framework kiểm thử tự động dùng chung cho mọi website — Selenium 4
 - Quy tắc team: [TEAM_RULES.md](TEAM_RULES.md)
 - Thêm website mới: [docs/ADD_NEW_SITE.md](docs/ADD_NEW_SITE.md)
 - **Toàn bộ lệnh chạy: [COMMANDS.md](COMMANDS.md)** (suite, tham số, generic checks, Allure, debug, lỗi thường gặp)
+- **Không muốn gõ lệnh? Nhấp đúp `start-ui.bat`** → dashboard chạy test trên trình duyệt (xem [Test Runner UI](#test-runner-ui-dashboard))
+
+## Test Runner UI (dashboard)
+
+Chạy test bằng giao diện web thay vì dòng lệnh.
+
+**Mở:** nhấp đúp **`start-ui.bat`** (Windows) hoặc chạy `./start-ui.sh` (macOS/Linux). Trình duyệt tự mở
+http://localhost:8080. Đóng cửa sổ đen để tắt dashboard (test đang chạy cũng dừng theo).
+
+1. **Chạy test:** chọn Suite, Site, Trình duyệt, Môi trường, tick *Chạy ẩn* / *Selenium Grid*; với suite `generic`
+   nhập URL (mỗi dòng 1 URL). Bấm **▶ Chạy**. Danh sách site/suite tự đọc từ project, thêm site mới là có ngay.
+2. **Theo dõi:** log hiện trực tiếp, bộ đếm pass/fail cập nhật theo từng test. **■ Dừng** tắt luôn Maven và mọi
+   trình duyệt đang mở.
+3. **Kết quả:** tổng / pass / fail / skip, danh sách test fail kèm thông báo lỗi, nút **📊 Mở báo cáo Allure**.
+4. **Lịch sử:** 50 lần chạy gần nhất (bấm 1 dòng để xem lại log, kết quả, báo cáo). Lưu ở thư mục `.runner-ui/`
+   (git-ignored).
+
+Lưu ý:
+- Mỗi lúc chỉ chạy **1** lần (các lần chạy dùng chung thư mục `target/`). Đừng chạy `mvn` ở terminal cùng lúc.
+- Dashboard chỉ nghe trên máy bạn (`127.0.0.1`), không ai khác trong mạng truy cập được. Chỉ nhận giá trị chọn
+  sẵn và URL `http(s)` hợp lệ, không chạy lệnh tùy ý.
+- Cổng khác: `start-ui.bat --port=8081`. Code ở thư mục `runner-ui/` (Java 17, Javalin), test:
+  `mvn -f runner-ui/pom.xml verify`.
 
 ## Yêu cầu
 - JDK 17+

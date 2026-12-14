@@ -34,6 +34,9 @@ jobs:
       # Checkstyle is bound to `validate`, so this fails on any violation
       - name: Compile + Checkstyle
         run: mvn -B test-compile
+      # Test Runner UI (separate Maven project): Checkstyle + unit/integration tests with a fake Maven
+      - name: Runner UI build + tests
+        run: mvn -B -f runner-ui/pom.xml verify
 
   smoke:
     needs: build
