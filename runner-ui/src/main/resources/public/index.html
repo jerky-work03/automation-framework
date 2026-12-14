@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test Runner</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧪</text></svg>">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">🧪</span> Test Runner</div>
+  <div class="project" id="project" title="Thư mục project">…</div>
+</header>
+
+<main class="layout">
+  <!-- 1. Run form -->
+  <section class="card form-card" aria-labelledby="form-title">
+    <h2 id="form-title">Chạy test</h2>
+    <form id="run-form" novalidate>
+      <label class="field">
+        <span>Suite</span>
+        <select id="suite" name="suite"></select>
+        <small id="suite-hint" class="hint"></small>
+      </label>
+
+      <label class="field" id="site-field">
+        <span>Site</span>
+        <select id="site" name="site"></select>
+        <small id="site-hint" class="hint"></small>
+      </label>
+
+      <label class="field" id="urls-field" hidden>
+        <span>URL cần kiểm tra <em>(mỗi dòng 1 URL)</em></span>
+        <textarea id="genericUrls" name="genericUrls" rows="3" placeholder="https://example.com"></textarea>
+        <small class="hint warn">Chỉ nhập website team được phép kiểm thử. Để trống = base URL của site.</small>
+      </label>
+
+      <fieldset class="field" id="browser-field">
+        <legend>Trình duyệt</legend>
+        <div class="segmented" id="browsers"></div>
+        <small id="browser-hint" class="hint" hidden>Suite cross-browser tự chạy cả 3 trình duyệt.</small>
+      </fieldset>
+
+      <label class="field">
+        <span>Môi trường</span>
+        <select id="env" name="env"></select>
+      </label>
+
+      <div class="field toggles">
+        <label class="check"><input type="checkbox" id="headless" checked> Chạy ẩn (không mở cửa sổ trình duyệt)</label>
+        <label class="check"><input type="checkbox" id="grid"> Chạy trên Selenium Grid</label>
+        <input type="url" id="gridUrl" placeholder="http://localhost:4444" hidden>
+      </div>
+
+      <div id="form-errors" class="errors" role="alert" hidden></div>
+
+      <button type="submit" id="run-btn" class="btn primary big">▶ Chạy</button>
+    </form>
+  </section>
+
+  <!-- 2 + 3. Current / selected run -->
+  <section class="card run-card" aria-live="polite">
+    <div class="run-head">
+      <div>
+        <h2 id="run-title">Chưa có lần chạy nào</h2>
+        <div id="run-meta" class="meta"></div>
+      </div>
+      <div class="run-actions">
+        <span id="run-status" class="badge" hidden></span>
+        <span id="run-timer" class="timer" hidden></span>
+        <button id="stop-btn" class="btn danger" hidden>■ Dừng</button>
+      </div>
+    </div>
+
+    <div id="live-counts" class="live-counts" hidden>
+      <span class="pill pass" title="Test đã pass">✔ <b id="live-pass">0</b></span>
+      <span class="pill fail" title="Test đã fail">✖ <b id="live-fail">0</b></span>
+      <span class="pill skip" title="Test bị skip">↷ <b id="live-skip">0</b></span>
+    </div>
+
+    <div id="result" class="result" hidden>
+      <div class="tiles" id="r-tiles">
+        <div class="tile"><span>Tổng</span><b id="r-total">0</b></div>
+        <div class="tile pass"><span>Pass</span><b id="r-passed">0</b></div>
+        <div class="tile fail"><span>Fail</span><b id="r-failed">0</b></div>
+        <div class="tile skip"><span>Skip</span><b id="r-skipped">0</b></div>
+      </div>
+      <div id="r-error" class="errors" hidden></div>
+      <div id="r-failures" class="failures" hidden>
+        <h3>Test fail</h3>
+        <ul id="r-failure-list"></ul>
+      </div>
+      <div class="result-actions">
+        <a id="report-link" class="btn primary" target="_blank" rel="noopener" hidden>📊 Mở báo cáo Allure</a>
+        <a id="log-link" class="btn" target="_blank" rel="noopener" hidden>📄 Log đầy đủ</a>
+      </div>
+    </div>
+
+    <div class="log-head">
+      <h3>Log</h3>
+      <label class="check small"><input type="checkbox" id="autoscroll" checked> Tự cuộn</label>
+    </div>
+    <pre id="log" class="log" tabindex="0"><span class="muted">Chọn tuỳ chọn bên trái rồi bấm ▶ Chạy.</span></pre>
+  </section>
+
+  <!-- 4. History -->
+  <section class="card history-card" aria-labelledby="history-title">
+    <div class="history-head">
+      <h2 id="history-title">Lịch sử</h2>
+      <button id="refresh-btn" class="btn small" title="Tải lại">⟳</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+        <tr><th>Thời gian</th><th>Suite</th><th>Site</th><th>Trình duyệt</th><th>Kết quả</th>
+          <th class="num">Pass</th><th class="num">Fail</th><th class="num">Thời lượng</th><th></th></tr>
+        </thead>
+        <tbody id="history"></tbody>
+      </table>
+    </div>
+    <p id="history-empty" class="muted" hidden>Chưa có lần chạy nào.</p>
+  </section>
+</main>
+
+<script src="/app.js"></script>
+</body>
+</html>

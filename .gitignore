@@ -27,3 +27,6 @@ Thumbs.db
 
 # Allure 3 tooling (Node + CLI, ~165 MB) and local report history
 .allure/
+
+# Test Runner UI: run history, logs and reports (local only)
+.runner-ui/

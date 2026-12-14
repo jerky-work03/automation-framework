@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer
 
 ## [Unreleased]
 
+### Added
+- **Test Runner UI** (`runner-ui/`, `start-ui.bat` / `start-ui.sh`): local web dashboard to run suites without
+  typing commands - run form, live log with Stop, results with failed tests and per-run Allure report, history.
+
 ## [1.0.0] - 2026-12-13
 
 First stable release: a Java 17 / Selenium 4 / TestNG framework for testing any website, UI and API.
