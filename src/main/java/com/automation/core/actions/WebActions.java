@@ -113,9 +113,14 @@ public class WebActions {
         return isDisplayed(locator, WaitUtils.defaultTimeout());
     }
 
+    /**
+     * Scrolls the element to the middle of the viewport. {@code behavior: 'instant'} overrides a page's CSS
+     * {@code scroll-behavior: smooth}: otherwise the element is still moving when the next click lands.
+     */
     public void scrollIntoView(By locator) {
         WebElement element = WaitUtils.present(locator);
-        ((JavascriptExecutor) driver()).executeScript("arguments[0].scrollIntoView({block: 'center'});", element);
+        ((JavascriptExecutor) driver()).executeScript(
+                "arguments[0].scrollIntoView({block: 'center', behavior: 'instant'});", element);
     }
 
     public String currentUrl() {
