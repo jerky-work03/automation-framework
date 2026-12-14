@@ -11,6 +11,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer
   typing commands - run form, live log with Stop, results with failed tests and per-run Allure report, history.
 - CI: pr-smoke also builds and tests runner-ui (20 tests with a fake Maven process).
 
+### Fixed
+- Runner UI: Stop on Linux/macOS was reported as ERROR instead of STOPPED.
+
 ## [1.0.0] - 2026-12-13
 
 First stable release: a Java 17 / Selenium 4 / TestNG framework for testing any website, UI and API.
