@@ -4,9 +4,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-14
+
 ### Added
 - **Test Runner UI** (`runner-ui/`, `start-ui.bat` / `start-ui.sh`): local web dashboard to run suites without
   typing commands - run form, live log with Stop, results with failed tests and per-run Allure report, history.
+- CI: pr-smoke also builds and tests runner-ui (20 tests with a fake Maven process).
 
 ## [1.0.0] - 2026-12-13
 
