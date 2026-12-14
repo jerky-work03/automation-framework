@@ -151,6 +151,10 @@ public class RunManager implements AutoCloseable {
             finish(run, failed ? RunRecord.Status.FAILED : RunRecord.Status.PASSED, exitCode, summary.get(), report,
                     null);
         } catch (IOException | RuntimeException e) {
+            if (run.stopRequested) {
+                finish(run, RunRecord.Status.STOPPED, null, null, false, "Đã dừng theo yêu cầu");
+                return;
+            }
             LOG.error("Run {} crashed", id, e);
             finish(run, RunRecord.Status.ERROR, null, null, false, "Lỗi dashboard: " + e.getMessage());
         }
@@ -192,6 +196,11 @@ public class RunManager implements AutoCloseable {
             String line;
             while ((line = reader.readLine()) != null) {
                 emit(run, log, line);
+            }
+        } catch (IOException e) {
+            // On Linux/macOS destroying the process closes its output stream: "Stream closed" is expected
+            if (!run.stopRequested) {
+                throw e;
             }
         }
         try {
