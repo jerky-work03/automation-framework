@@ -189,6 +189,17 @@ allure serve target/allure-results
 - [x] Release **v1.0** — tag `v1.0.0` trên `main` (2026-12-13), ghi chú trong CHANGELOG.md
 - **Deliverable:** Framework v1.0 + tài liệu đầy đủ
 
+### Phase 7 — Test Runner UI (v1.1)
+- [x] Web dashboard chạy local (`runner-ui/`, mở bằng `start-ui.bat` / `start-ui.sh`), chỉ nghe 127.0.0.1
+- [x] (1) Form chạy test: site/suite/env tự đọc từ project, trình duyệt, headless, Grid, URL cho generic
+- [x] (2) Log trực tiếp (SSE), bộ đếm pass/fail, nút Dừng (tắt cả cây tiến trình: Maven, JVM test, trình duyệt)
+- [x] (3) Kết quả: tổng/pass/fail/skip, test fail kèm lỗi, báo cáo Allure riêng cho từng lần chạy
+- [x] (4) Lịch sử 50 lần chạy gần nhất
+- [x] Bảo mật: chặn CSRF + DNS rebinding, validate input, gọi Maven không qua shell; 20 test (Maven giả)
+- [ ] (5) Nút chạy trên GitHub Actions (manual-run / nightly) từ dashboard
+- [ ] (6) Form "Thêm site mới" sinh file cấu hình + khung code mẫu
+- **Deliverable:** Chạy test, xem log và báo cáo mà không cần gõ lệnh
+
 ---
 
 ## 6. CI/CD trên GitHub Actions

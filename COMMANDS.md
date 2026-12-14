@@ -21,6 +21,18 @@ mvn -v             # need 3.9+
 
 ---
 
+## 0b. No commands: Test Runner UI
+
+Double-click **`start-ui.bat`** (or `./start-ui.sh`) → the dashboard opens at http://localhost:8080:
+pick suite / site / browser, click **▶ Chạy**, watch the live log, open the Allure report. Details: README.md.
+
+```bash
+start-ui.bat --port=8081                 # other port
+mvn -f runner-ui/pom.xml verify          # build + test the dashboard itself
+```
+
+---
+
 ## 1. Run tests by suite
 
 | Goal | Command | Browser? | Time (approx.) |
