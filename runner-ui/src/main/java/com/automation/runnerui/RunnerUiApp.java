@@ -45,7 +45,8 @@ public final class RunnerUiApp {
 
         WebServer server;
         try {
-            server = new WebServer(catalog, store, manager, mapper, maven.mavenHome().toString())
+            server = new WebServer(catalog, store, manager, mapper, maven.mavenHome().toString(),
+                    new GridProbe(mapper))
                     .start(settings.port());
         } catch (RuntimeException e) {
             LOG.error("Cannot start on port {} ({}). Is the dashboard already running? Try --port=8081",
