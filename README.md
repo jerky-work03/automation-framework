@@ -124,7 +124,7 @@ docker compose down
 | Workflow | Khi nào chạy | Nội dung |
 |---|---|---|
 | `pr-smoke` | Mỗi PR vào `develop` / `main` (bỏ qua PR chỉ sửa `.md`/`docs/`) | Compile + Checkstyle → smoke `demo_site`, smoke `restful_booker`, self-test `framework` (Chrome headless) |
-| `nightly-regression` | 01:00 giờ VN hằng đêm, hoặc bấm tay | Regression `demo_site` trên Chrome/Firefox/Edge + `restful_booker` (API), test nhánh `develop` |
+| `nightly-regression` | 01:00 giờ VN hằng đêm, hoặc bấm tay | Regression `demo_site` trên Chrome/Firefox/Edge + `restful_booker` (API) + `skyline`, test nhánh `develop` |
 | `manual-run` | Bấm tay: Actions → manual-run → *Run workflow* | Tự chọn site, suite, browser, env, generic URLs |
 
 Cả 3 dùng chung `.github/workflows/run-tests.yml`.
@@ -203,6 +203,7 @@ Checklist rút gọn: [TEAM_RULES.md — mục 7](TEAM_RULES.md#7-thêm-website-
 |---|---|---|
 | `demo_site` | https://www.saucedemo.com | UI E2E: login, inventory, giỏ hàng, checkout, session (site mặc định) |
 | `restful_booker` | https://restful-booker.herokuapp.com | API: auth, CRUD booking, JSON schema — `-Dsite=restful_booker` |
+| `skyline` | https://skymap-three.vercel.app | UI: tìm kiếm thành phố, dự báo 7 ngày (dữ liệu live, chỉ kiểm tra cấu trúc/tính nhất quán) — `-Dsite=skyline` |
 
 > Mỗi lần chạy chỉ chạy test của **một** site (`-Dsite`), do `SiteFilterInterceptor` lọc theo package
 > `com.automation.sites.<site>`. Generic checks và self-test framework không bị lọc.
