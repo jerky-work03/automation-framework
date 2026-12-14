@@ -140,6 +140,7 @@ async function onSubmit(event) {
   showFormErrors(null);
   saveForm();
   $('run-btn').disabled = true;
+  if ($('grid').checked) $('run-btn').textContent = '⏳ Đang kiểm tra Grid…';
   try {
     const run = await api('/api/runs', { method: 'POST', body: JSON.stringify(formValue()) });
     await loadHistory();

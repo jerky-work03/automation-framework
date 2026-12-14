@@ -45,11 +45,13 @@ public class WebServer {
     private final RunManager manager;
     private final ObjectMapper mapper;
     private final String mavenHome;
+    private final GridProbe gridProbe;
     private Javalin app;
 
     public WebServer(ProjectCatalog catalog, RunStore store, RunManager manager, ObjectMapper mapper,
-                     String mavenHome) {
+                     String mavenHome, GridProbe gridProbe) {
         this.catalog = catalog;
+        this.gridProbe = gridProbe;
         this.store = store;
         this.manager = manager;
         this.mapper = mapper;
@@ -156,6 +158,9 @@ public class WebServer {
     private void startRun(Context ctx) {
         RunRequest request = ctx.bodyAsClass(RunRequest.class).normalized();
         List<String> errors = request.validate(catalog);
+        if (errors.isEmpty() && request.grid()) {
+            errors = gridProbe.check(request.gridUrl());
+        }
         if (!errors.isEmpty()) {
             ctx.status(HttpStatus.BAD_REQUEST).json(Map.of("errors", errors));
             return;

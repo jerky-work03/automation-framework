@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpServer;
 
 /** Real HTTP server + real child processes ({@link FakeMaven} instead of Maven). */
 class DashboardTest {
@@ -41,7 +42,8 @@ class DashboardTest {
         ProjectCatalog catalog = new ProjectCatalog(project);
         store = new RunStore(project.resolve(".runner-ui"), mapper, 10);
         manager = new RunManager(catalog, store, TestProjects.fakeMaven(), Clock.systemUTC());
-        server = new WebServer(catalog, store, manager, mapper, "fake-maven").start(0);
+        server = new WebServer(catalog, store, manager, mapper, "fake-maven",
+                new GridProbe(mapper, Duration.ofSeconds(2))).start(0);
     }
 
     @AfterEach
@@ -107,6 +109,21 @@ class DashboardTest {
         assertThat(invalid.statusCode()).isEqualTo(400);
         assertThat(invalid.body()).contains("Trình duyệt không hợp lệ");
         assertThat(store.list()).isEmpty();
+    }
+
+    @Test
+    void gridUrlThatIsAWebsiteIsRejectedBeforeRunning() throws Exception {
+        HttpServer website = GridProbeTest.serve(404, "text/html", "<!DOCTYPE html><html></html>");
+        try {
+            HttpResponse<String> res = post("/api/runs", """
+                    {"site":"demo","suite":"smoke","browser":"chrome","env":"qa","headless":true,
+                     "grid":true,"gridUrl":"%s"}""".formatted(GridProbeTest.baseUrl(website)), true);
+            assertThat(res.statusCode()).isEqualTo(400);
+            assertThat(res.body()).contains("không phải Selenium Grid");
+            assertThat(store.list()).isEmpty();
+        } finally {
+            website.stop(0);
+        }
     }
 
     @Test
