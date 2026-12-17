@@ -4,12 +4,27 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-17
+
+### Added
+- Runner UI: when "Selenium Grid" is ticked, the Grid URL is checked (`GET /status`) before the run starts.
+  A wrong URL (e.g. the website under test) or a Grid that is off/not ready gets a clear message instead of
+  every browser test ending SKIPPED.
+- Site `skyline` (Skyline Global weather): city search (5 tests) and 7-day forecast (4 tests), run nightly.
+
+### Fixed
+- `WebActions.scrollIntoView` scrolls instantly, so a click right after it no longer misses on pages
+  with CSS `scroll-behavior: smooth`.
+
 ## [1.1.0] - 2026-12-14
 
 ### Added
 - **Test Runner UI** (`runner-ui/`, `start-ui.bat` / `start-ui.sh`): local web dashboard to run suites without
   typing commands - run form, live log with Stop, results with failed tests and per-run Allure report, history.
 - CI: pr-smoke also builds and tests runner-ui (20 tests with a fake Maven process).
+
+### Fixed
+- Runner UI: Stop on Linux/macOS was reported as ERROR instead of STOPPED.
 
 ## [1.0.0] - 2026-12-13
 

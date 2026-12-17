@@ -1,0 +1,5 @@
+[
+  { "query": "Tokyo",   "name": "Tokyo",   "country": "Nhật Bản", "timezone": "Asia/Tokyo" },
+  { "query": "Đà Nẵng", "name": "Đà Nẵng", "country": "Việt Nam", "timezone": "Asia/Ho_Chi_Minh" },
+  { "query": "Paris",   "name": "Paris",   "country": "Pháp",     "timezone": "Europe/Paris" }
+]
