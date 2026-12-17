@@ -12,6 +12,9 @@ test data and tests. There are 2 working examples you can copy:
 
 ---
 
+> **Shortcut:** in the Test Runner UI (`start-ui.bat`), click **＋ Thêm site**. It does steps 1-3 and creates a first
+> page object / API client with one smoke test. Then replace the sample locator or endpoint and continue from step 4.
+
 ## Step 1 — Name the site
 
 Use `snake_case` with no Vietnamese diacritics, e.g. `shop_abc`. This name is used as:

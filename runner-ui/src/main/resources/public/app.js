@@ -129,10 +129,7 @@ function restoreForm() {
 }
 
 function showFormErrors(errors) {
-  const box = $('form-errors');
-  if (!errors || errors.length === 0) { box.hidden = true; return; }
-  box.replaceChildren(el('ul', {}, ...errors.map((e) => el('li', {}, e))));
-  box.hidden = false;
+  showErrorList($('form-errors'), errors);
 }
 
 async function onSubmit(event) {
@@ -380,6 +377,60 @@ function highlightHistory() {
   }
 }
 
+// ---------- 5. add a site ----------
+function showErrorList(box, errors) {
+  box.replaceChildren(el('ul', {}, ...(errors || []).map((e) => el('li', {}, e))));
+  box.hidden = !errors || errors.length === 0;
+}
+
+function openSiteDialog() {
+  $('site-form').reset();
+  $('site-form').hidden = false;
+  $('site-done').hidden = true;
+  showErrorList($('site-errors'), null);
+  $('site-dialog').showModal();
+  $('new-site-name').focus();
+}
+
+async function onCreateSite(event) {
+  event.preventDefault();
+  showErrorList($('site-errors'), null);
+  $('create-site-btn').disabled = true;
+  try {
+    const created = await api('/api/sites', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: $('new-site-name').value,
+        type: document.querySelector('input[name="new-site-type"]:checked').value,
+        baseUrl: $('new-site-url').value,
+        permitted: $('new-site-permitted').checked,
+      }),
+    });
+    $('site-done-name').textContent = created.site;
+    $('site-done-files').replaceChildren(...created.files.map((f) => el('li', {}, f)));
+    $('site-form').hidden = true;
+    $('site-done').hidden = false;
+    $('try-site-btn').focus();
+    // Select the new site, keep the rest of the run form
+    saveForm();
+    await loadOptions();
+    $('site').value = created.site;
+    refreshForm();
+    saveForm();
+  } catch (e) {
+    showErrorList($('site-errors'), e.errors || [e.message]);
+  } finally {
+    $('create-site-btn').disabled = false;
+  }
+}
+
+function onTrySite() {
+  $('site-dialog').close();
+  $('suite').value = 'smoke';
+  refreshForm();
+  $('run-form').requestSubmit();
+}
+
 // ---------- start ----------
 async function init() {
   $('run-form').addEventListener('submit', onSubmit);
@@ -388,6 +439,12 @@ async function init() {
   $('grid').addEventListener('change', refreshForm);
   $('stop-btn').addEventListener('click', onStop);
   $('refresh-btn').addEventListener('click', loadHistory);
+  $('add-site-btn').addEventListener('click', openSiteDialog);
+  $('site-form').addEventListener('submit', onCreateSite);
+  $('try-site-btn').addEventListener('click', onTrySite);
+  for (const btn of document.querySelectorAll('[data-close]')) {
+    btn.addEventListener('click', () => $('site-dialog').close());
+  }
   try {
     await loadOptions();
     const runs = await loadHistory();

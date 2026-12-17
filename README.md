@@ -22,6 +22,8 @@ http://localhost:8080. Đóng cửa sổ đen để tắt dashboard (test đang 
 3. **Kết quả:** tổng / pass / fail / skip, danh sách test fail kèm thông báo lỗi, nút **📊 Mở báo cáo Allure**.
 4. **Lịch sử:** 50 lần chạy gần nhất (bấm 1 dòng để xem lại log, kết quả, báo cáo). Lưu ở thư mục `.runner-ui/`
    (git-ignored).
+5. **Thêm site:** bấm **＋ Thêm site**, nhập tên, loại (Website / API) và Base URL. Dashboard sinh file cấu hình và
+   khung code kèm 1 smoke test chạy được ngay; không ghi đè site đã có.
 
 Lưu ý:
 - Mỗi lúc chỉ chạy **1** lần (các lần chạy dùng chung thư mục `target/`). Đừng chạy `mvn` ở terminal cùng lúc.

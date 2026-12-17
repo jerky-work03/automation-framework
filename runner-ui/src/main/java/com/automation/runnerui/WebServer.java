@@ -29,7 +29,8 @@ import io.javalin.json.JavalinJackson;
  * <ul>
  *   <li>Host header must be localhost/127.0.0.1 (blocks DNS-rebinding pages from reaching the API).</li>
  *   <li>POST needs header {@value #CSRF_HEADER} and, when sent, a local Origin: another website open in the
- *       same browser cannot start or stop runs (a custom header forces a CORS preflight we never answer).</li>
+ *       same browser cannot start or stop runs, or add sites
+ *       (a custom header forces a CORS preflight we never answer).</li>
  * </ul>
  */
 public class WebServer {
@@ -46,11 +47,13 @@ public class WebServer {
     private final ObjectMapper mapper;
     private final String mavenHome;
     private final GridProbe gridProbe;
+    private final SiteScaffolder scaffolder;
     private Javalin app;
 
     public WebServer(ProjectCatalog catalog, RunStore store, RunManager manager, ObjectMapper mapper,
                      String mavenHome, GridProbe gridProbe) {
         this.catalog = catalog;
+        this.scaffolder = new SiteScaffolder(catalog.root());
         this.gridProbe = gridProbe;
         this.store = store;
         this.manager = manager;
@@ -77,6 +80,7 @@ public class WebServer {
             config.routes.get("/api/runs/{id}/log", this::getLog);
             config.routes.post("/api/runs", this::startRun);
             config.routes.post("/api/runs/{id}/stop", this::stopRun);
+            config.routes.post("/api/sites", this::addSite);
             config.routes.sse("/api/runs/{id}/stream", this::stream);
             config.routes.exception(IllegalArgumentException.class, (e, ctx) ->
                     ctx.status(HttpStatus.BAD_REQUEST).json(Map.of("errors", List.of(e.getMessage()))));
@@ -171,6 +175,32 @@ public class WebServer {
             ctx.status(HttpStatus.CONFLICT).json(Map.of(
                     "errors", List.of("Đang có một lần chạy khác, hãy chờ hoặc dừng nó trước"),
                     "activeRunId", e.activeRunId()));
+        }
+    }
+
+    private void addSite(Context ctx) {
+        SiteRequest request = ctx.bodyAsClass(SiteRequest.class).normalized();
+        List<String> errors = request.validate();
+        if (!errors.isEmpty()) {
+            ctx.status(HttpStatus.BAD_REQUEST).json(Map.of("errors", errors));
+            return;
+        }
+        // Maven may be compiling: new source files in the middle of a build give confusing results
+        if (manager.activeRun().isPresent()) {
+            ctx.status(HttpStatus.CONFLICT).json(Map.of("errors",
+                    List.of("Đang có một lần chạy, hãy chờ hoặc dừng nó trước khi thêm site")));
+            return;
+        }
+        try {
+            List<String> files = scaffolder.create(request);
+            ctx.status(HttpStatus.CREATED).json(Map.of("site", request.name(), "files", files));
+        } catch (SiteScaffolder.SiteExistsException e) {
+            ctx.status(HttpStatus.CONFLICT).json(Map.of("errors",
+                    List.of("Site '" + request.name() + "' đã tồn tại: " + e.path())));
+        } catch (IllegalStateException e) {
+            LOG.error(e.getMessage(), e);
+            ctx.status(HttpStatus.INTERNAL_SERVER_ERROR).json(Map.of("errors",
+                    List.of("Không ghi được file của site, xem log của dashboard")));
         }
     }
 
