@@ -11,6 +11,8 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
 
@@ -35,6 +37,7 @@ class DashboardTest {
     private RunManager manager;
     private WebServer server;
     private RunStore store;
+    private final List<List<String>> ghCalls = new CopyOnWriteArrayList<>();
 
     @BeforeEach
     void start() throws IOException {
@@ -43,7 +46,10 @@ class DashboardTest {
         store = new RunStore(project.resolve(".runner-ui"), mapper, 10);
         manager = new RunManager(catalog, store, TestProjects.fakeMaven(), Clock.systemUTC());
         server = new WebServer(catalog, store, manager, mapper, "fake-maven",
-                new GridProbe(mapper, Duration.ofSeconds(2))).start(0);
+                new GridProbe(mapper, Duration.ofSeconds(2)), new GitHubActions(args -> {
+                    ghCalls.add(args);
+                    return new GitHubActions.Output(0, "https://github.com/o/r/actions/runs/42", "");
+                }, mapper)).start(0);
     }
 
     @AfterEach
@@ -141,6 +147,21 @@ class DashboardTest {
         assertThat(again.statusCode()).isEqualTo(409);
         assertThat(again.body()).contains("đã tồn tại");
         assertThat(post("/api/sites", "{\"name\":\"../evil\"}", true).statusCode()).isEqualTo(400);
+    }
+
+    @Test
+    void gitHubRunIsValidatedThenStarted() throws Exception {
+        String json = """
+                {"site":"demo","suite":"smoke","browser":"%s","env":"qa","branch":"develop"}""";
+        assertThat(post("/api/github/runs", json.formatted("chrome"), false).statusCode()).isEqualTo(403);
+        assertThat(post("/api/github/nightly", "", false).statusCode()).isEqualTo(403);
+        assertThat(post("/api/github/runs", json.formatted("opera"), true).statusCode()).isEqualTo(400);
+        assertThat(ghCalls).isEmpty();
+
+        HttpResponse<String> res = post("/api/github/runs", json.formatted("chrome"), true);
+        assertThat(res.statusCode()).as(res.body()).isEqualTo(201);
+        assertThat(res.body()).contains("/actions/runs/42");
+        assertThat(ghCalls).last().asList().contains("manual-run.yml", "develop", "site=demo");
     }
 
     @Test

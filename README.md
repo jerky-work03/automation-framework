@@ -24,6 +24,9 @@ http://localhost:8080. Đóng cửa sổ đen để tắt dashboard (test đang 
    (git-ignored).
 5. **Thêm site:** bấm **＋ Thêm site**, nhập tên, loại (Website / API) và Base URL. Dashboard sinh file cấu hình và
    khung code kèm 1 smoke test chạy được ngay; không ghi đè site đã có.
+6. **Chạy trên GitHub Actions:** chọn nhánh rồi bấm **☁ Chạy trên GitHub** (dùng code đã push, không phải code trên
+   máy), hoặc **🌙 Chạy nightly**. Bảng *GitHub Actions* hiện trạng thái các lần chạy gần đây. Cần
+   [GitHub CLI](https://cli.github.com) đã đăng nhập (`gh auth login`); dashboard không lưu token.
 
 Lưu ý:
 - Mỗi lúc chỉ chạy **1** lần (các lần chạy dùng chung thư mục `target/`). Đừng chạy `mvn` ở terminal cùng lúc.

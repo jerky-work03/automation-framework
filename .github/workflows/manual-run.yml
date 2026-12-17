@@ -2,6 +2,7 @@
 # Pick the branch in the "Use workflow from" dropdown. GitHub only offers this button for
 # workflows present on the default branch (main) - available after the first release into main.
 name: manual-run
+run-name: ${{ inputs.suite }} / ${{ inputs.site }} / ${{ inputs.browser }} / ${{ inputs.env }}
 
 on:
   workflow_dispatch:
