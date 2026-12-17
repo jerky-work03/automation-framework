@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer
 ### Added
 - Runner UI: **＋ Thêm site** form. Enter a name, type (website / API) and base URL; the dashboard creates the config
   file, a page object or API client and one smoke test that runs right away. Existing sites are never overwritten.
+- Runner UI: **☁ Chạy trên GitHub** starts `manual-run` with the form values on a pushed branch, **🌙 Chạy nightly**
+  starts the nightly regression, and a table follows their latest runs. Uses the GitHub CLI login; no token is stored.
+- `manual-run` runs are named after their suite, site, browser and environment.
 
 ## [1.2.0] - 2026-12-17
 
