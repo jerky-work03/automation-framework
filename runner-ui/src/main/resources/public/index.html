@@ -59,6 +59,15 @@
       <div id="form-errors" class="errors" role="alert" hidden></div>
 
       <button type="submit" id="run-btn" class="btn primary big">▶ Chạy</button>
+
+      <div id="github-form" class="github-form" hidden>
+        <label class="field">
+          <span>Hoặc chạy trên GitHub Actions, nhánh</span>
+          <select id="github-branch"></select>
+          <small class="hint wrap">Dùng code đã push lên nhánh này, không phải code trên máy.</small>
+        </label>
+        <button type="button" id="github-run-btn" class="btn big">☁ Chạy trên GitHub</button>
+      </div>
     </form>
   </section>
 
@@ -123,6 +132,25 @@
       </table>
     </div>
     <p id="history-empty" class="muted" hidden>Chưa có lần chạy nào.</p>
+  </section>
+
+  <!-- 6. GitHub Actions -->
+  <section class="card github-card" aria-labelledby="github-title">
+    <div class="history-head">
+      <h2 id="github-title">GitHub Actions</h2>
+      <div class="run-actions">
+        <button id="nightly-btn" class="btn small" hidden>🌙 Chạy nightly</button>
+        <button id="github-refresh-btn" class="btn small" title="Tải lại">⟳</button>
+      </div>
+    </div>
+    <div id="github-errors" class="errors" role="alert" hidden></div>
+    <p id="github-message" class="muted">Đang tải…</p>
+    <div class="table-wrap" id="github-table" hidden>
+      <table>
+        <thead><tr><th>Thời gian</th><th>Workflow</th><th>Nội dung</th><th>Nhánh</th><th>Kết quả</th><th></th></tr></thead>
+        <tbody id="github-runs"></tbody>
+      </table>
+    </div>
   </section>
 </main>
 
