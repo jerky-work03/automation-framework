@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-17
+
 ### Added
 - Runner UI: when "Selenium Grid" is ticked, the Grid URL is checked (`GET /status`) before the run starts.
   A wrong URL (e.g. the website under test) or a Grid that is off/not ready gets a clear message instead of
