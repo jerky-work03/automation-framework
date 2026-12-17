@@ -127,6 +127,34 @@ class DashboardTest {
     }
 
     @Test
+    void addedSiteShowsUpAndCannotBeAddedTwice() throws Exception {
+        String json = """
+                {"name":"new_shop","type":"ui","baseUrl":"https://new.example.com/","permitted":true}""";
+        assertThat(post("/api/sites", json, false).statusCode()).as("without CSRF header").isEqualTo(403);
+
+        HttpResponse<String> created = post("/api/sites", json, true);
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        assertThat(created.body()).contains("sites/new_shop.properties", "HomePageTest.java");
+        assertThat(get("/api/options").body()).contains("\"new_shop\"", "\"https://new.example.com\"");
+
+        HttpResponse<String> again = post("/api/sites", json, true);
+        assertThat(again.statusCode()).isEqualTo(409);
+        assertThat(again.body()).contains("đã tồn tại");
+        assertThat(post("/api/sites", "{\"name\":\"../evil\"}", true).statusCode()).isEqualTo(400);
+    }
+
+    @Test
+    void siteCannotBeAddedDuringARun() throws Exception {
+        RunRecord slow = startRun("slow");
+        HttpResponse<String> res = post("/api/sites", """
+                {"name":"new_shop","type":"api","baseUrl":"https://new.example.com","permitted":true}""", true);
+        assertThat(res.statusCode()).isEqualTo(409);
+        assertThat(tmp.resolve("src/test/resources/sites/new_shop.properties")).doesNotExist();
+        post("/api/runs/" + slow.id() + "/stop", "", true);
+        waitFinished(slow.id());
+    }
+
+    @Test
     void passingRunStreamsLogParsesResultsAndPublishesReport() throws Exception {
         RunRecord run = startRun("passing");
 

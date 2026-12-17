@@ -197,7 +197,7 @@ allure serve target/allure-results
 - [x] (4) Lịch sử 50 lần chạy gần nhất
 - [x] Bảo mật: chặn CSRF + DNS rebinding, validate input, gọi Maven không qua shell; 20 test (Maven giả)
 - [ ] (5) Nút chạy trên GitHub Actions (manual-run / nightly) từ dashboard
-- [ ] (6) Form "Thêm site mới" sinh file cấu hình + khung code mẫu
+- [x] (6) Form "Thêm site mới" sinh file cấu hình + khung code mẫu (UI hoặc API, kèm 1 smoke test)
 - **Deliverable:** Chạy test, xem log và báo cáo mà không cần gõ lệnh
 
 ---
