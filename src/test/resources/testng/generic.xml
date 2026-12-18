@@ -7,6 +7,7 @@
 -->
 <suite name="Generic Checks" parallel="methods" thread-count="3" data-provider-thread-count="2" verbose="1">
     <listeners>
+        <listener class-name="com.automation.core.listeners.ThreadCountListener"/>
         <listener class-name="com.automation.core.listeners.RetryTransformer"/>
         <listener class-name="com.automation.core.listeners.FailureArtifactsListener"/>
         <listener class-name="com.automation.core.listeners.AllureEnvironmentListener"/>
