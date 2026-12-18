@@ -26,9 +26,11 @@ jobs:
         include:
           - { site: demo_site,      suite: regression,    browser: chrome,  grid: false, name: demo_site-chrome }
           - { site: demo_site,      suite: regression,    browser: firefox, grid: false, name: demo_site-firefox }
-          - { site: demo_site,      suite: regression,    browser: edge,    grid: false, name: demo_site-edge }
+          # Edge on the runner timed out starting 4 browsers at once (2026-12-16 and 12-17): run 2 at a time
+          - { site: demo_site,      suite: regression,    browser: edge,    grid: false, name: demo_site-edge, threads: '2' }
           - { site: restful_booker, suite: regression,    browser: chrome,  grid: false, name: restful_booker }
-          - { site: skyline,        suite: regression,    browser: chrome,  grid: false, name: skyline }
+          # skyline is NOT run here: its data (Open-Meteo) often does not load on GitHub runners even with a
+          # 30 s wait and 2 threads (2026-12-18), while it passes locally. Run it locally or with manual-run.
           # Smoke on Chrome + Firefox + Edge through Selenium Grid (docker-compose.yml)
           - { site: demo_site,      suite: cross-browser, browser: all,     grid: true,  name: grid-cross-browser }
     uses: ./.github/workflows/run-tests.yml
@@ -37,6 +39,7 @@ jobs:
       suite: ${{ matrix.suite }}
       browser: ${{ matrix.browser }}
       grid: ${{ matrix.grid }}
+      threads: ${{ matrix.threads || '' }}
       ref: develop
       artifact-name: nightly-${{ matrix.name }}
     secrets: inherit

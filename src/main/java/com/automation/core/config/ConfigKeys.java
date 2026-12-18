@@ -25,6 +25,7 @@ public final class ConfigKeys {
     public static final String TIMEOUT_EXPLICIT = "timeout.explicit";
     public static final String TIMEOUT_PAGE_LOAD = "timeout.page.load";
     public static final String TIMEOUT_SCRIPT = "timeout.script";
+    public static final String TEST_THREADS = "test.threads";
 
     /** Max retries of a failed test. Empty = auto: 1 on CI (env CI=true), 0 locally. */
     public static final String RETRY_COUNT = "retry.count";
