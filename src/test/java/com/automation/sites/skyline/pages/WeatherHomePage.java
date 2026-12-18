@@ -10,7 +10,6 @@ import org.openqa.selenium.WebElement;
 
 import com.automation.core.base.BasePage;
 import com.automation.core.driver.DriverManager;
-import com.automation.core.waits.WaitUtils;
 import com.automation.sites.skyline.components.DailyForecastSection;
 import com.automation.sites.skyline.data.SearchResult;
 import com.automation.sites.skyline.support.SkylineWaits;
@@ -42,7 +41,8 @@ public class WeatherHomePage extends BasePage {
     @Step("Open Skyline home page")
     public WeatherHomePage open() {
         openPath("/");
-        WaitUtils.visible(searchInput);
+        // The page re-renders while loading: a plain visibility wait fails on the replaced element
+        SkylineWaits.until(d -> d.findElement(searchInput).isDisplayed());
         waitForWeatherLoaded();
         return this;
     }

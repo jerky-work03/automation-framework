@@ -29,7 +29,8 @@ import io.javalin.json.JavalinJackson;
  * <ul>
  *   <li>Host header must be localhost/127.0.0.1 (blocks DNS-rebinding pages from reaching the API).</li>
  *   <li>POST needs header {@value #CSRF_HEADER} and, when sent, a local Origin: another website open in the
- *       same browser cannot start or stop runs (a custom header forces a CORS preflight we never answer).</li>
+ *       same browser cannot start or stop runs, or add sites
+ *       (a custom header forces a CORS preflight we never answer).</li>
  * </ul>
  */
 public class WebServer {
@@ -46,12 +47,16 @@ public class WebServer {
     private final ObjectMapper mapper;
     private final String mavenHome;
     private final GridProbe gridProbe;
+    private final SiteScaffolder scaffolder;
+    private final GitHubActions github;
     private Javalin app;
 
     public WebServer(ProjectCatalog catalog, RunStore store, RunManager manager, ObjectMapper mapper,
-                     String mavenHome, GridProbe gridProbe) {
+                     String mavenHome, GridProbe gridProbe, GitHubActions github) {
         this.catalog = catalog;
+        this.scaffolder = new SiteScaffolder(catalog.root());
         this.gridProbe = gridProbe;
+        this.github = github;
         this.store = store;
         this.manager = manager;
         this.mapper = mapper;
@@ -77,6 +82,14 @@ public class WebServer {
             config.routes.get("/api/runs/{id}/log", this::getLog);
             config.routes.post("/api/runs", this::startRun);
             config.routes.post("/api/runs/{id}/stop", this::stopRun);
+            config.routes.post("/api/sites", this::addSite);
+            config.routes.get("/api/github/branches", ctx -> ctx.json(github.branches()));
+            config.routes.get("/api/github/runs", ctx -> ctx.json(github.runs()));
+            config.routes.post("/api/github/runs", this::startGitHubRun);
+            config.routes.post("/api/github/nightly", ctx ->
+                    ctx.status(HttpStatus.CREATED).json(Map.of("url", github.startNightly())));
+            config.routes.exception(GitHubActions.GitHubException.class, (e, ctx) ->
+                    ctx.status(HttpStatus.BAD_GATEWAY).json(Map.of("errors", List.of(e.getMessage()))));
             config.routes.sse("/api/runs/{id}/stream", this::stream);
             config.routes.exception(IllegalArgumentException.class, (e, ctx) ->
                     ctx.status(HttpStatus.BAD_REQUEST).json(Map.of("errors", List.of(e.getMessage()))));
@@ -174,6 +187,46 @@ public class WebServer {
         }
     }
 
+    private void startGitHubRun(Context ctx) {
+        GitHubRunRequest body = ctx.bodyAsClass(GitHubRunRequest.class);
+        RunRequest request = body.toRunRequest();
+        List<String> errors = request.validate(catalog);
+        if (errors.isEmpty()) {
+            errors = github.validate(request, body.branch());
+        }
+        if (!errors.isEmpty()) {
+            ctx.status(HttpStatus.BAD_REQUEST).json(Map.of("errors", errors));
+            return;
+        }
+        ctx.status(HttpStatus.CREATED).json(Map.of("url", github.startManual(request, body.branch())));
+    }
+
+    private void addSite(Context ctx) {
+        SiteRequest request = ctx.bodyAsClass(SiteRequest.class).normalized();
+        List<String> errors = request.validate();
+        if (!errors.isEmpty()) {
+            ctx.status(HttpStatus.BAD_REQUEST).json(Map.of("errors", errors));
+            return;
+        }
+        // Maven may be compiling: new source files in the middle of a build give confusing results
+        if (manager.activeRun().isPresent()) {
+            ctx.status(HttpStatus.CONFLICT).json(Map.of("errors",
+                    List.of("Đang có một lần chạy, hãy chờ hoặc dừng nó trước khi thêm site")));
+            return;
+        }
+        try {
+            List<String> files = scaffolder.create(request);
+            ctx.status(HttpStatus.CREATED).json(Map.of("site", request.name(), "files", files));
+        } catch (SiteScaffolder.SiteExistsException e) {
+            ctx.status(HttpStatus.CONFLICT).json(Map.of("errors",
+                    List.of("Site '" + request.name() + "' đã tồn tại: " + e.path())));
+        } catch (IllegalStateException e) {
+            LOG.error(e.getMessage(), e);
+            ctx.status(HttpStatus.INTERNAL_SERVER_ERROR).json(Map.of("errors",
+                    List.of("Không ghi được file của site, xem log của dashboard")));
+        }
+    }
+
     private void stopRun(Context ctx) {
         if (manager.stop(ctx.pathParam("id"))) {
             ctx.json(Map.of("stopping", true));
@@ -226,6 +279,14 @@ public class WebServer {
         } finally {
             manager.unsubscribe(id, listener);
             client.close();
+        }
+    }
+
+    /** The run form + branch. CI is always headless and starts its own Grid, so it has no Grid URL. */
+    private record GitHubRunRequest(String site, String suite, String browser, String env, boolean grid,
+                                    String genericUrls, String branch) {
+        RunRequest toRunRequest() {
+            return new RunRequest(site, suite, browser, env, true, grid, "", genericUrls).normalized();
         }
     }
 

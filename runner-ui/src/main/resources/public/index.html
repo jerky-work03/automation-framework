@@ -16,7 +16,10 @@
 <main class="layout">
   <!-- 1. Run form -->
   <section class="card form-card" aria-labelledby="form-title">
-    <h2 id="form-title">Chạy test</h2>
+    <div class="form-head">
+      <h2 id="form-title">Chạy test</h2>
+      <button type="button" id="add-site-btn" class="btn small">＋ Thêm site</button>
+    </div>
     <form id="run-form" novalidate>
       <label class="field">
         <span>Suite</span>
@@ -56,6 +59,15 @@
       <div id="form-errors" class="errors" role="alert" hidden></div>
 
       <button type="submit" id="run-btn" class="btn primary big">▶ Chạy</button>
+
+      <div id="github-form" class="github-form" hidden>
+        <label class="field">
+          <span>Hoặc chạy trên GitHub Actions, nhánh</span>
+          <select id="github-branch"></select>
+          <small class="hint wrap">Dùng code đã push lên nhánh này, không phải code trên máy.</small>
+        </label>
+        <button type="button" id="github-run-btn" class="btn big">☁ Chạy trên GitHub</button>
+      </div>
     </form>
   </section>
 
@@ -121,7 +133,64 @@
     </div>
     <p id="history-empty" class="muted" hidden>Chưa có lần chạy nào.</p>
   </section>
+
+  <!-- 6. GitHub Actions -->
+  <section class="card github-card" aria-labelledby="github-title">
+    <div class="history-head">
+      <h2 id="github-title">GitHub Actions</h2>
+      <div class="run-actions">
+        <button id="nightly-btn" class="btn small" hidden>🌙 Chạy nightly</button>
+        <button id="github-refresh-btn" class="btn small" title="Tải lại">⟳</button>
+      </div>
+    </div>
+    <div id="github-errors" class="errors" role="alert" hidden></div>
+    <p id="github-message" class="muted">Đang tải…</p>
+    <div class="table-wrap" id="github-table" hidden>
+      <table>
+        <thead><tr><th>Thời gian</th><th>Workflow</th><th>Nội dung</th><th>Nhánh</th><th>Kết quả</th><th></th></tr></thead>
+        <tbody id="github-runs"></tbody>
+      </table>
+    </div>
+  </section>
 </main>
+
+<!-- 5. Add a site -->
+<dialog id="site-dialog" class="card" aria-labelledby="site-dialog-title">
+  <h2 id="site-dialog-title">Thêm site mới</h2>
+  <form id="site-form" novalidate>
+    <label class="field">
+      <span>Tên site</span>
+      <input type="text" id="new-site-name" maxlength="40" placeholder="shop_abc" autocomplete="off" spellcheck="false">
+      <small class="hint">Chữ thường không dấu, số và dấu _</small>
+    </label>
+    <fieldset class="field">
+      <legend>Loại</legend>
+      <label class="check"><input type="radio" name="new-site-type" value="ui" checked> Website (chạy trên trình duyệt)</label>
+      <label class="check"><input type="radio" name="new-site-type" value="api"> API</label>
+    </fieldset>
+    <label class="field">
+      <span>Base URL</span>
+      <input type="url" id="new-site-url" placeholder="https://staging.example.com" autocomplete="off">
+      <small class="hint warn">Không ghi tài khoản, mật khẩu hay token vào đây.</small>
+    </label>
+    <label class="check field-check"><input type="checkbox" id="new-site-permitted"> Team được phép kiểm thử website này</label>
+    <div id="site-errors" class="errors" role="alert" hidden></div>
+    <div class="dialog-actions">
+      <button type="button" class="btn" data-close>Hủy</button>
+      <button type="submit" id="create-site-btn" class="btn primary">Tạo site</button>
+    </div>
+  </form>
+  <div id="site-done" hidden>
+    <p>Đã tạo site <b id="site-done-name"></b> với 1 smoke test mẫu:</p>
+    <ul id="site-done-files" class="file-list"></ul>
+    <p class="muted">Tiếp theo: thay phần mẫu bằng locator/endpoint thật, viết thêm test, rồi thêm site vào README và
+      <code>nightly-regression.yml</code>. Xem <code>docs/ADD_NEW_SITE.md</code>.</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn" data-close>Đóng</button>
+      <button type="button" id="try-site-btn" class="btn primary">▶ Chạy smoke ngay</button>
+    </div>
+  </div>
+</dialog>
 
 <script src="/app.js"></script>
 </body>

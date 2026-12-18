@@ -22,6 +22,11 @@ http://localhost:8080. Đóng cửa sổ đen để tắt dashboard (test đang 
 3. **Kết quả:** tổng / pass / fail / skip, danh sách test fail kèm thông báo lỗi, nút **📊 Mở báo cáo Allure**.
 4. **Lịch sử:** 50 lần chạy gần nhất (bấm 1 dòng để xem lại log, kết quả, báo cáo). Lưu ở thư mục `.runner-ui/`
    (git-ignored).
+5. **Thêm site:** bấm **＋ Thêm site**, nhập tên, loại (Website / API) và Base URL. Dashboard sinh file cấu hình và
+   khung code kèm 1 smoke test chạy được ngay; không ghi đè site đã có.
+6. **Chạy trên GitHub Actions:** chọn nhánh rồi bấm **☁ Chạy trên GitHub** (dùng code đã push, không phải code trên
+   máy), hoặc **🌙 Chạy nightly**. Bảng *GitHub Actions* hiện trạng thái các lần chạy gần đây. Cần
+   [GitHub CLI](https://cli.github.com) đã đăng nhập (`gh auth login`); dashboard không lưu token.
 
 Lưu ý:
 - Mỗi lúc chỉ chạy **1** lần (các lần chạy dùng chung thư mục `target/`). Đừng chạy `mvn` ở terminal cùng lúc.
@@ -124,7 +129,7 @@ docker compose down
 | Workflow | Khi nào chạy | Nội dung |
 |---|---|---|
 | `pr-smoke` | Mỗi PR vào `develop` / `main` (bỏ qua PR chỉ sửa `.md`/`docs/`) | Compile + Checkstyle → smoke `demo_site`, smoke `restful_booker`, self-test `framework` (Chrome headless) |
-| `nightly-regression` | 01:00 giờ VN hằng đêm, hoặc bấm tay | Regression `demo_site` trên Chrome/Firefox/Edge + `restful_booker` (API) + `skyline`, test nhánh `develop` |
+| `nightly-regression` | 01:00 giờ VN hằng đêm, hoặc bấm tay | Regression `demo_site` trên Chrome/Firefox/Edge + `restful_booker` (API), test nhánh `develop`. `skyline` chỉ chạy ở máy hoặc `manual-run` (dữ liệu Open-Meteo không tải ổn định trên runner GitHub) |
 | `manual-run` | Bấm tay: Actions → manual-run → *Run workflow* | Tự chọn site, suite, browser, env, generic URLs |
 
 Cả 3 dùng chung `.github/workflows/run-tests.yml`.

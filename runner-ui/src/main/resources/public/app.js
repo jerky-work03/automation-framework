@@ -129,10 +129,7 @@ function restoreForm() {
 }
 
 function showFormErrors(errors) {
-  const box = $('form-errors');
-  if (!errors || errors.length === 0) { box.hidden = true; return; }
-  box.replaceChildren(el('ul', {}, ...errors.map((e) => el('li', {}, e))));
-  box.hidden = false;
+  showErrorList($('form-errors'), errors);
 }
 
 async function onSubmit(event) {
@@ -380,6 +377,145 @@ function highlightHistory() {
   }
 }
 
+// ---------- 5. add a site ----------
+function showErrorList(box, errors) {
+  box.replaceChildren(el('ul', {}, ...(errors || []).map((e) => el('li', {}, e))));
+  box.hidden = !errors || errors.length === 0;
+}
+
+function openSiteDialog() {
+  $('site-form').reset();
+  $('site-form').hidden = false;
+  $('site-done').hidden = true;
+  showErrorList($('site-errors'), null);
+  $('site-dialog').showModal();
+  $('new-site-name').focus();
+}
+
+async function onCreateSite(event) {
+  event.preventDefault();
+  showErrorList($('site-errors'), null);
+  $('create-site-btn').disabled = true;
+  try {
+    const created = await api('/api/sites', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: $('new-site-name').value,
+        type: document.querySelector('input[name="new-site-type"]:checked').value,
+        baseUrl: $('new-site-url').value,
+        permitted: $('new-site-permitted').checked,
+      }),
+    });
+    $('site-done-name').textContent = created.site;
+    $('site-done-files').replaceChildren(...created.files.map((f) => el('li', {}, f)));
+    $('site-form').hidden = true;
+    $('site-done').hidden = false;
+    $('try-site-btn').focus();
+    // Select the new site, keep the rest of the run form
+    saveForm();
+    await loadOptions();
+    $('site').value = created.site;
+    refreshForm();
+    saveForm();
+  } catch (e) {
+    showErrorList($('site-errors'), e.errors || [e.message]);
+  } finally {
+    $('create-site-btn').disabled = false;
+  }
+}
+
+function onTrySite() {
+  $('site-dialog').close();
+  $('suite').value = 'smoke';
+  refreshForm();
+  $('run-form').requestSubmit();
+}
+
+// ---------- 6. GitHub Actions ----------
+const GITHUB_POLL_MS = 20000;
+const GITHUB_CONCLUSION = { success: 'PASSED', failure: 'FAILED', cancelled: 'STOPPED' };
+let githubTimer = null;
+
+function githubStatus(run) {
+  return run.status === 'completed' ? (GITHUB_CONCLUSION[run.conclusion] || 'ERROR') : 'RUNNING';
+}
+
+async function initGitHub() {
+  try {
+    const branches = await api('/api/github/branches');
+    const selected = $('github-branch').value || 'develop';
+    $('github-branch').replaceChildren(...branches.map((b) => el('option', { value: b }, b)));
+    if (branches.includes(selected)) $('github-branch').value = selected;
+    $('github-form').hidden = false;
+    $('nightly-btn').hidden = false;
+    await loadGitHubRuns();
+  } catch (e) {
+    $('github-message').textContent = e.message;
+    $('github-message').hidden = false;
+  }
+}
+
+async function loadGitHubRuns() {
+  clearTimeout(githubTimer);
+  const runs = await api('/api/github/runs');
+  $('github-message').textContent = 'Chưa có lần chạy nào.';
+  $('github-message').hidden = runs.length > 0;
+  $('github-table').hidden = runs.length === 0;
+  $('github-runs').replaceChildren(...runs.map((run) => {
+    const status = githubStatus(run);
+    return el('tr', {},
+      el('td', {}, fmtTime(run.createdAt)),
+      el('td', {}, run.workflowName),
+      el('td', {}, run.displayTitle),
+      el('td', {}, run.headBranch),
+      el('td', {}, el('span', { class: `badge ${status}` },
+        run.status === 'queued' ? 'Đang chờ' : STATUS_LABEL[status])),
+      el('td', {}, el('a', { class: 'btn', href: run.url, target: '_blank', rel: 'noopener' }, '↗ Mở trên GitHub')));
+  }));
+  if (runs.some((run) => run.status !== 'completed')) {
+    githubTimer = setTimeout(() => loadGitHubRuns().catch(showGitHubError), GITHUB_POLL_MS);
+  }
+}
+
+function showGitHubError(e) {
+  showErrorList($('github-errors'), e.errors || [e.message]);
+}
+
+async function startOnGitHub(button, path, body, showErrors) {
+  showErrors(null);
+  showErrorList($('github-errors'), null);
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = '⏳ Đang gửi…';
+  try {
+    await api(path, { method: 'POST', body: JSON.stringify(body) });
+  } catch (e) {
+    showErrors(e.errors || [e.message]);
+    return;
+  } finally {
+    button.disabled = false;
+    button.textContent = label;
+  }
+  document.querySelector('.github-card').scrollIntoView({ behavior: 'smooth' });
+  await loadGitHubRuns().catch(showGitHubError);
+}
+
+function onGitHubRun() {
+  saveForm();
+  startOnGitHub($('github-run-btn'), '/api/github/runs',
+    { ...formValue(), branch: $('github-branch').value }, showFormErrors);
+}
+
+function onNightly() {
+  if (!confirm('Chạy toàn bộ nightly regression trên GitHub? Lần chạy này tốn phút CI của nhiều job.')) return;
+  startOnGitHub($('nightly-btn'), '/api/github/nightly', {}, (errors) => showErrorList($('github-errors'), errors));
+}
+
+function onGitHubRefresh() {
+  showErrorList($('github-errors'), null);
+  initGitHub();
+}
+
 // ---------- start ----------
 async function init() {
   $('run-form').addEventListener('submit', onSubmit);
@@ -388,6 +524,16 @@ async function init() {
   $('grid').addEventListener('change', refreshForm);
   $('stop-btn').addEventListener('click', onStop);
   $('refresh-btn').addEventListener('click', loadHistory);
+  $('github-run-btn').addEventListener('click', onGitHubRun);
+  $('nightly-btn').addEventListener('click', onNightly);
+  $('github-refresh-btn').addEventListener('click', onGitHubRefresh);
+  initGitHub();
+  $('add-site-btn').addEventListener('click', openSiteDialog);
+  $('site-form').addEventListener('submit', onCreateSite);
+  $('try-site-btn').addEventListener('click', onTrySite);
+  for (const btn of document.querySelectorAll('[data-close]')) {
+    btn.addEventListener('click', () => $('site-dialog').close());
+  }
   try {
     await loadOptions();
     const runs = await loadHistory();

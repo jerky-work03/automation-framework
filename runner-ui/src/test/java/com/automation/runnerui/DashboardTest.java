@@ -11,6 +11,8 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
 
@@ -35,6 +37,7 @@ class DashboardTest {
     private RunManager manager;
     private WebServer server;
     private RunStore store;
+    private final List<List<String>> ghCalls = new CopyOnWriteArrayList<>();
 
     @BeforeEach
     void start() throws IOException {
@@ -43,7 +46,10 @@ class DashboardTest {
         store = new RunStore(project.resolve(".runner-ui"), mapper, 10);
         manager = new RunManager(catalog, store, TestProjects.fakeMaven(), Clock.systemUTC());
         server = new WebServer(catalog, store, manager, mapper, "fake-maven",
-                new GridProbe(mapper, Duration.ofSeconds(2))).start(0);
+                new GridProbe(mapper, Duration.ofSeconds(2)), new GitHubActions(args -> {
+                    ghCalls.add(args);
+                    return new GitHubActions.Output(0, "https://github.com/o/r/actions/runs/42", "");
+                }, mapper)).start(0);
     }
 
     @AfterEach
@@ -124,6 +130,49 @@ class DashboardTest {
         } finally {
             website.stop(0);
         }
+    }
+
+    @Test
+    void addedSiteShowsUpAndCannotBeAddedTwice() throws Exception {
+        String json = """
+                {"name":"new_shop","type":"ui","baseUrl":"https://new.example.com/","permitted":true}""";
+        assertThat(post("/api/sites", json, false).statusCode()).as("without CSRF header").isEqualTo(403);
+
+        HttpResponse<String> created = post("/api/sites", json, true);
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        assertThat(created.body()).contains("sites/new_shop.properties", "HomePageTest.java");
+        assertThat(get("/api/options").body()).contains("\"new_shop\"", "\"https://new.example.com\"");
+
+        HttpResponse<String> again = post("/api/sites", json, true);
+        assertThat(again.statusCode()).isEqualTo(409);
+        assertThat(again.body()).contains("đã tồn tại");
+        assertThat(post("/api/sites", "{\"name\":\"../evil\"}", true).statusCode()).isEqualTo(400);
+    }
+
+    @Test
+    void gitHubRunIsValidatedThenStarted() throws Exception {
+        String json = """
+                {"site":"demo","suite":"smoke","browser":"%s","env":"qa","branch":"develop"}""";
+        assertThat(post("/api/github/runs", json.formatted("chrome"), false).statusCode()).isEqualTo(403);
+        assertThat(post("/api/github/nightly", "", false).statusCode()).isEqualTo(403);
+        assertThat(post("/api/github/runs", json.formatted("opera"), true).statusCode()).isEqualTo(400);
+        assertThat(ghCalls).isEmpty();
+
+        HttpResponse<String> res = post("/api/github/runs", json.formatted("chrome"), true);
+        assertThat(res.statusCode()).as(res.body()).isEqualTo(201);
+        assertThat(res.body()).contains("/actions/runs/42");
+        assertThat(ghCalls).last().asList().contains("manual-run.yml", "develop", "site=demo");
+    }
+
+    @Test
+    void siteCannotBeAddedDuringARun() throws Exception {
+        RunRecord slow = startRun("slow");
+        HttpResponse<String> res = post("/api/sites", """
+                {"name":"new_shop","type":"api","baseUrl":"https://new.example.com","permitted":true}""", true);
+        assertThat(res.statusCode()).isEqualTo(409);
+        assertThat(tmp.resolve("src/test/resources/sites/new_shop.properties")).doesNotExist();
+        post("/api/runs/" + slow.id() + "/stop", "", true);
+        waitFinished(slow.id());
     }
 
     @Test

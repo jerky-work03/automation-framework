@@ -4,6 +4,26 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-18
+
+### Added
+- Runner UI: **＋ Thêm site** form. Enter a name, type (website / API) and base URL; the dashboard creates the config
+  file, a page object or API client and one smoke test that runs right away. Existing sites are never overwritten.
+- Runner UI: **☁ Chạy trên GitHub** starts `manual-run` with the form values on a pushed branch, **🌙 Chạy nightly**
+  starts the nightly regression, and a table follows their latest runs. Uses the GitHub CLI login; no token is stored.
+- `manual-run` runs are named after their suite, site, browser and environment.
+- `test.threads` setting: lowers how many tests run in parallel, per site (`sites/<site>.properties`) or per run
+  (`-Dtest.threads=2`, `threads` input of `manual-run`).
+
+### Changed
+- Nightly: `demo_site` on Edge runs 2 tests at a time (it timed out starting 4 browsers at once on the runner).
+- Nightly no longer runs `skyline`: its live data (Open-Meteo) often does not load on GitHub runners. Run it
+  locally or with `manual-run`.
+
+### Fixed
+- `skyline`: waits up to 30 s for live data (`skyline.data.timeout`), runs 2 tests at a time, and no longer fails
+  when the page re-renders while it opens.
+
 ## [1.2.0] - 2026-12-17
 
 ### Added

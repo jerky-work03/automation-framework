@@ -2,6 +2,7 @@
 # Pick the branch in the "Use workflow from" dropdown. GitHub only offers this button for
 # workflows present on the default branch (main) - available after the first release into main.
 name: manual-run
+run-name: ${{ inputs.suite }} / ${{ inputs.site }} / ${{ inputs.browser }} / ${{ inputs.env }}
 
 on:
   workflow_dispatch:
@@ -28,6 +29,10 @@ on:
         description: Run on Selenium Grid (docker-compose.yml) instead of local browsers
         type: boolean
         default: false
+      threads:
+        description: Max tests in parallel (empty = suite default, or the site's test.threads)
+        type: string
+        default: ''
       generic_urls:
         description: Only for suite=generic - comma-separated URLs you are ALLOWED to test (empty = site base.url)
         type: string
@@ -46,5 +51,6 @@ jobs:
       env: ${{ inputs.env }}
       generic-urls: ${{ inputs.generic_urls }}
       grid: ${{ inputs.grid }}
+      threads: ${{ inputs.threads }}
       artifact-name: manual-${{ github.run_number }}
     secrets: inherit

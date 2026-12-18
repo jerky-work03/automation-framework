@@ -31,6 +31,10 @@ on:
         description: Run on Selenium Grid started from docker-compose.yml instead of local browsers
         type: boolean
         default: false
+      threads:
+        description: Max tests in parallel (empty = suite default, or the site's test.threads)
+        type: string
+        default: ''
       artifact-name:
         description: Unique suffix for uploaded artifacts (matrix jobs must differ)
         type: string
@@ -95,6 +99,7 @@ jobs:
           TEST_ENV: ${{ inputs.env }}
           GENERIC_URLS_INPUT: ${{ inputs.generic-urls }}
           USE_GRID: ${{ inputs.grid }}
+          THREADS: ${{ inputs.threads }}
           # Ubuntu 24 AppArmor blocks the Chromium sandbox (Edge exits at start); /dev/shm is small on runners
           CHROMIUM_ARGS: --no-sandbox,--disable-dev-shm-usage
           # Site credentials: map repository/environment secrets here, e.g.
@@ -108,6 +113,10 @@ jobs:
           fi
           if [[ -n "$GENERIC_URLS_INPUT" ]]; then
             args+=("-Dgeneric.urls=$GENERIC_URLS_INPUT")
+          fi
+          if [[ -n "$THREADS" ]]; then
+            [[ "$THREADS" =~ ^[1-9][0-9]?$ ]] || { echo "::error::Invalid threads '$THREADS'"; exit 1; }
+            args+=("-Dtest.threads=$THREADS")
           fi
           if [[ "$USE_GRID" == true ]]; then
             args+=(-Dremote=true -Dgrid.url=http://localhost:4444)
