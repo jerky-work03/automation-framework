@@ -129,7 +129,7 @@ docker compose down
 | Workflow | Khi nào chạy | Nội dung |
 |---|---|---|
 | `pr-smoke` | Mỗi PR vào `develop` / `main` (bỏ qua PR chỉ sửa `.md`/`docs/`) | Compile + Checkstyle → smoke `demo_site`, smoke `restful_booker`, self-test `framework` (Chrome headless) |
-| `nightly-regression` | 01:00 giờ VN hằng đêm, hoặc bấm tay | Regression `demo_site` trên Chrome/Firefox/Edge + `restful_booker` (API) + `skyline`, test nhánh `develop` |
+| `nightly-regression` | 01:00 giờ VN hằng đêm, hoặc bấm tay | Regression `demo_site` trên Chrome/Firefox/Edge + `restful_booker` (API), test nhánh `develop`. `skyline` chỉ chạy ở máy hoặc `manual-run` (dữ liệu Open-Meteo không tải ổn định trên runner GitHub) |
 | `manual-run` | Bấm tay: Actions → manual-run → *Run workflow* | Tự chọn site, suite, browser, env, generic URLs |
 
 Cả 3 dùng chung `.github/workflows/run-tests.yml`.
