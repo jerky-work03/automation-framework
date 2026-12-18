@@ -61,24 +61,31 @@ public final class DriverFactory {
                 .map(String::trim)
                 .filter(arg -> !arg.isEmpty())
                 .toList();
-        Capabilities options = buildOptions(browser, headless, loadStrategy, chromiumArgs);
+        Dimension size = new Dimension(config.getInt(ConfigKeys.WINDOW_WIDTH, 1920),
+                config.getInt(ConfigKeys.WINDOW_HEIGHT, 1080));
+        Capabilities options = buildOptions(browser, headless, loadStrategy, chromiumArgs, size);
         LOG.info("Starting {} (headless={}, remote={}, pageLoad={}, chromiumArgs={})",
                 browser, headless, remote, loadStrategy, chromiumArgs);
 
         WebDriver driver = remote ? createRemote(options, config.getRequired(ConfigKeys.GRID_URL))
                 : createLocal(browser, options);
 
-        configure(driver, config);
+        configure(driver, config, size);
         return driver;
     }
 
+    /**
+     * The window size is given at launch: resizing a fresh headless Chrome/Edge window on a busy CI runner
+     * sometimes hangs ("Timed out receiving message from renderer" in setCurrentWindowSize).
+     */
     private static Capabilities buildOptions(BrowserType browser, boolean headless, PageLoadStrategy loadStrategy,
-                                             List<String> chromiumArgs) {
+                                             List<String> chromiumArgs, Dimension size) {
+        String windowSize = "--window-size=" + size.getWidth() + "," + size.getHeight();
         return switch (browser) {
             case CHROME -> {
                 ChromeOptions options = new ChromeOptions();
                 options.setPageLoadStrategy(loadStrategy);
-                options.addArguments("--disable-notifications", "--disable-search-engine-choice-screen");
+                options.addArguments("--disable-notifications", "--disable-search-engine-choice-screen", windowSize);
                 options.addArguments(chromiumArgs);
                 options.setCapability(CHROME_LOGGING_PREFS, browserLogPrefs());
                 if (headless) {
@@ -89,7 +96,7 @@ public final class DriverFactory {
             case EDGE -> {
                 EdgeOptions options = new EdgeOptions();
                 options.setPageLoadStrategy(loadStrategy);
-                options.addArguments("--disable-notifications");
+                options.addArguments("--disable-notifications", windowSize);
                 options.addArguments(chromiumArgs);
                 options.setCapability(CHROME_LOGGING_PREFS, browserLogPrefs());
                 options.setCapability(EDGE_LOGGING_PREFS, browserLogPrefs());
@@ -101,6 +108,7 @@ public final class DriverFactory {
             case FIREFOX -> {
                 FirefoxOptions options = new FirefoxOptions();
                 options.setPageLoadStrategy(loadStrategy);
+                options.addArguments("--width=" + size.getWidth(), "--height=" + size.getHeight());
                 if (headless) {
                     options.addArguments("-headless");
                 }
@@ -132,15 +140,17 @@ public final class DriverFactory {
         }
     }
 
-    private static void configure(WebDriver driver, ConfigManager config) {
+    private static void configure(WebDriver driver, ConfigManager config, Dimension size) {
         WebDriver.Timeouts timeouts = driver.manage().timeouts();
         // Implicit wait is intentionally NOT set (team rule: explicit waits only).
         timeouts.pageLoadTimeout(Duration.ofSeconds(config.getInt(ConfigKeys.TIMEOUT_PAGE_LOAD, 30)));
         timeouts.scriptTimeout(Duration.ofSeconds(config.getInt(ConfigKeys.TIMEOUT_SCRIPT, 30)));
 
-        int width = config.getInt(ConfigKeys.WINDOW_WIDTH, 1920);
-        int height = config.getInt(ConfigKeys.WINDOW_HEIGHT, 1080);
-        driver.manage().window().setSize(new Dimension(width, height));
-        LOG.debug("Window size set to {}x{}", width, height);
+        // Usually already right from the launch arguments; resize only when the browser ignored them
+        WebDriver.Window window = driver.manage().window();
+        if (!size.equals(window.getSize())) {
+            LOG.debug("Window is {}, resizing to {}", window.getSize(), size);
+            window.setSize(size);
+        }
     }
 }
