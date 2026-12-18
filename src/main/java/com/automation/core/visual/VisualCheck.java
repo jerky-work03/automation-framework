@@ -23,6 +23,7 @@ import org.openqa.selenium.Capabilities;
 import org.openqa.selenium.HasCapabilities;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.OutputType;
+import org.openqa.selenium.Platform;
 import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -182,12 +183,20 @@ public final class VisualCheck {
         Capabilities caps = ((HasCapabilities) driver).getCapabilities();
         String browser = Map.of("microsoftedge", "edge").getOrDefault(
                 caps.getBrowserName().toLowerCase(Locale.ROOT), caps.getBrowserName().toLowerCase(Locale.ROOT));
-        String platform = caps.getPlatformName() == null ? "unknown"
-                : caps.getPlatformName().family() == null ? caps.getPlatformName().name()
-                : caps.getPlatformName().family().name();
-        String os = platform.toLowerCase(Locale.ROOT);
-        return browser + "-" + (os.startsWith("win") ? "windows" : os) + "-"
+        return browser + "-" + os(caps.getPlatformName()) + "-"
                 + config.getInt(ConfigKeys.WINDOW_WIDTH, 1920) + "x" + config.getInt(ConfigKeys.WINDOW_HEIGHT, 1080);
+    }
+
+    private static String os(Platform platform) {
+        if (platform == null) {
+            return "unknown";
+        }
+        for (Platform family : List.of(Platform.WINDOWS, Platform.MAC, Platform.LINUX)) {
+            if (platform.is(family)) {
+                return family.name().toLowerCase(Locale.ROOT);
+            }
+        }
+        return platform.name().toLowerCase(Locale.ROOT);
     }
 
     private static String slashes(Path path) {
