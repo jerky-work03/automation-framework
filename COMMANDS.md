@@ -227,6 +227,13 @@ Details (artifacts, Slack, GitHub Pages, secrets): README.md > **CI (GitHub Acti
 
 ---
 
+## 7b. Mobile web (device emulation)
+
+```bash
+mvn clean test -Dsuite=regression -Ddevice=iphone-14 -Dheadless=true    # iphone-14 | pixel-7 | ipad-air
+```
+Chrome / Edge only. Devices: `src/main/resources/config/devices.properties`. Details: README.md "Mobile web".
+
 ## 8a. Visual regression
 
 ```bash

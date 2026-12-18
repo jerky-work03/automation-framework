@@ -40,8 +40,8 @@ import io.qameta.allure.Allure;
 /**
  * Visual regression: compares a screenshot of the page (viewport) or of one element with a baseline image.
  * <ul>
- *   <li>Baselines: {@code <visual.baseline.dir>/<site>/<browser>-<os>-<width>x<height>/<name>.png}. Browsers
- *       and operating systems render fonts differently, so each combination has its own baselines.</li>
+ *   <li>Baselines: {@code <visual.baseline.dir>/<site>/<browser>-<os>-<screen>/<name>.png}, screen = window size
+ *       or device id. Browsers and operating systems render fonts differently: each combination has its own.</li>
  *   <li>No baseline yet: the screenshot becomes the baseline and the test is SKIPPED, so a person reviews it
  *       before committing. On CI it goes to {@code target/visual/new-baselines/} (uploaded as an artifact).</li>
  *   <li>{@code -Dvisual.update=true}: replaces the baselines with the new screenshots (after a wanted change).</li>
@@ -178,13 +178,19 @@ public final class VisualCheck {
         return new Capture(image, regions);
     }
 
-    /** e.g. "chrome-windows-1920x1080": taken from the browser itself, so a Grid run gets the Grid's OS. */
+    /**
+     * e.g. "chrome-windows-1920x1080" or "chrome-linux-iphone-14". Browser and OS come from the browser itself,
+     * so a Grid run gets the Grid's OS.
+     */
     private static String variant(WebDriver driver, ConfigManager config) {
         Capabilities caps = ((HasCapabilities) driver).getCapabilities();
         String browser = Map.of("microsoftedge", "edge").getOrDefault(
                 caps.getBrowserName().toLowerCase(Locale.ROOT), caps.getBrowserName().toLowerCase(Locale.ROOT));
-        return browser + "-" + os(caps.getPlatformName()) + "-"
-                + config.getInt(ConfigKeys.WINDOW_WIDTH, 1920) + "x" + config.getInt(ConfigKeys.WINDOW_HEIGHT, 1080);
+        String device = config.get(ConfigKeys.DEVICE, "").trim();
+        String screen = device.isEmpty()
+                ? config.getInt(ConfigKeys.WINDOW_WIDTH, 1920) + "x" + config.getInt(ConfigKeys.WINDOW_HEIGHT, 1080)
+                : device;
+        return browser + "-" + os(caps.getPlatformName()) + "-" + screen;
     }
 
     private static String os(Platform platform) {

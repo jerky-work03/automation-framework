@@ -18,6 +18,9 @@ public final class MavenArgs {
         if (!request.isCrossBrowser()) {
             args.add("-Dbrowser=" + request.browser());
         }
+        if (!request.device().isEmpty()) {
+            args.add("-Ddevice=" + request.device());
+        }
         if (request.grid()) {
             args.add("-Dremote=true");
             args.add("-Dgrid.url=" + request.gridUrl());

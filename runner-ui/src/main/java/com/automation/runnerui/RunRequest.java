@@ -13,7 +13,13 @@ import java.util.regex.Pattern;
  * before it becomes a Maven argument; the process is started without a shell, so nothing is interpreted.
  */
 public record RunRequest(String site, String suite, String browser, String env, boolean headless,
-                         boolean grid, String gridUrl, String genericUrls) {
+                         boolean grid, String gridUrl, String genericUrls, String device) {
+
+    /** Desktop run (no device emulation). */
+    public RunRequest(String site, String suite, String browser, String env, boolean headless, boolean grid,
+                      String gridUrl, String genericUrls) {
+        this(site, suite, browser, env, headless, grid, gridUrl, genericUrls, "");
+    }
 
     public static final String DEFAULT_GRID_URL = "http://localhost:4444";
     static final int MAX_GENERIC_URLS = 20;
@@ -23,7 +29,8 @@ public record RunRequest(String site, String suite, String browser, String env, 
     /** Fills defaults for optional fields so the rest of the code never sees null. */
     public RunRequest normalized() {
         return new RunRequest(trim(site), trim(suite), trim(browser).toLowerCase(Locale.ROOT), trim(env),
-                headless, grid, trim(gridUrl).isEmpty() ? DEFAULT_GRID_URL : trim(gridUrl), trim(genericUrls));
+                headless, grid, trim(gridUrl).isEmpty() ? DEFAULT_GRID_URL : trim(gridUrl), trim(genericUrls),
+                trim(device));
     }
 
     /** Validation errors in Vietnamese for the UI; empty = valid. Call on a {@link #normalized()} request. */
@@ -41,6 +48,13 @@ public record RunRequest(String site, String suite, String browser, String env, 
         }
         if (!NAME.matcher(env).matches() || (catalog.hasSite(site) && !catalog.hasEnv(site, env))) {
             errors.add("Môi trường không hợp lệ: '" + env + "'");
+        }
+        if (!device.isEmpty()) {
+            if (!NAME.matcher(device).matches() || !catalog.hasDevice(device)) {
+                errors.add("Thiết bị không hợp lệ: '" + device + "'");
+            } else if (isCrossBrowser() || "firefox".equals(browser)) {
+                errors.add("Giả lập điện thoại chỉ chạy trên Chrome hoặc Edge");
+            }
         }
         if (grid && !isHttpUrl(gridUrl)) {
             errors.add("Grid URL phải là http(s)://...: '" + gridUrl + "'");

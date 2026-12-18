@@ -26,6 +26,29 @@ class UnitTest {
     }
 
     @Nested
+    class Devices {
+        @Test
+        void deviceIsListedValidatedAndPassedToMaven() throws IOException {
+            ProjectCatalog catalog = new ProjectCatalog(TestProjects.create(tmp));
+            assertThat(catalog.devices()).containsExactly(new ProjectCatalog.Device("iphone-14", "iPhone 14"));
+
+            RunRequest phone = new RunRequest("demo", "smoke", "edge", "qa", true, false, "", "", "iphone-14")
+                    .normalized();
+            assertThat(phone.validate(catalog)).isEmpty();
+            assertThat(MavenArgs.testRun(phone)).contains("-Ddevice=iphone-14", "-Dbrowser=edge");
+            assertThat(MavenArgs.testRun(request("demo", "smoke", "chrome", "qa", false, "", "")))
+                    .noneMatch(a -> a.startsWith("-Ddevice"));
+
+            for (String[] bad : new String[][] {{"chrome", "nokia"}, {"chrome", "-Dx=1"}, {"firefox", "iphone-14"}}) {
+                assertThat(new RunRequest("demo", "smoke", bad[0], "qa", true, false, "", "", bad[1]).normalized()
+                        .validate(catalog)).as(String.join("/", bad)).hasSize(1);
+            }
+            assertThat(new RunRequest("demo", "cross-browser", "", "qa", true, false, "", "", "iphone-14")
+                    .normalized().validate(catalog)).singleElement().asString().contains("Chrome hoặc Edge");
+        }
+    }
+
+    @Nested
     class Settings {
         @Test
         void readsOptionsAndDetectsProjectFromSubfolder() throws IOException {

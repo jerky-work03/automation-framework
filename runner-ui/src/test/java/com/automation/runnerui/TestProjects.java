@@ -29,6 +29,7 @@ final class TestProjects {
         }
         Path config = Files.createDirectories(dir.resolve("src/main/resources/config"));
         Files.writeString(config.resolve("default.properties"), "env=qa\n");
+        Files.writeString(config.resolve("devices.properties"), "iphone-14.name=iPhone 14\niphone-14.width=390\n");
         return dir;
     }
 

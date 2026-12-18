@@ -31,6 +31,10 @@ on:
         description: Run on Selenium Grid started from docker-compose.yml instead of local browsers
         type: boolean
         default: false
+      device:
+        description: Phone / tablet to emulate in Chrome or Edge (config/devices.properties), empty = desktop
+        type: string
+        default: ''
       threads:
         description: Max tests in parallel (empty = suite default, or the site's test.threads)
         type: string
@@ -45,7 +49,7 @@ permissions:
 
 jobs:
   test:
-    name: ${{ inputs.suite }} / ${{ inputs.site }} / ${{ inputs.browser }}${{ inputs.grid && ' / grid' || '' }}
+    name: ${{ inputs.suite }} / ${{ inputs.site }} / ${{ inputs.browser }}${{ inputs.device != '' && format(' / {0}', inputs.device) || '' }}${{ inputs.grid && ' / grid' || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -100,6 +104,7 @@ jobs:
           GENERIC_URLS_INPUT: ${{ inputs.generic-urls }}
           USE_GRID: ${{ inputs.grid }}
           THREADS: ${{ inputs.threads }}
+          DEVICE: ${{ inputs.device }}
           # Ubuntu 24 AppArmor blocks the Chromium sandbox (Edge exits at start); /dev/shm is small on runners
           CHROMIUM_ARGS: --no-sandbox,--disable-dev-shm-usage
           # Site credentials: map repository/environment secrets here, e.g.
@@ -113,6 +118,10 @@ jobs:
           fi
           if [[ -n "$GENERIC_URLS_INPUT" ]]; then
             args+=("-Dgeneric.urls=$GENERIC_URLS_INPUT")
+          fi
+          if [[ -n "$DEVICE" ]]; then
+            [[ "$DEVICE" =~ ^[a-z0-9-]+$ ]] || { echo "::error::Invalid device '$DEVICE'"; exit 1; }
+            args+=("-Ddevice=$DEVICE")
           fi
           if [[ -n "$THREADS" ]]; then
             [[ "$THREADS" =~ ^[1-9][0-9]?$ ]] || { echo "::error::Invalid threads '$THREADS'"; exit 1; }

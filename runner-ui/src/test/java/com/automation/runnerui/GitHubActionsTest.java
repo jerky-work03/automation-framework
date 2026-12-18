@@ -41,7 +41,7 @@ class GitHubActionsTest {
         assertThat(url).isEqualTo(RUN_URL);
         assertThat(calls).containsExactly(List.of("workflow", "run", "manual-run.yml", "--ref", "develop",
                 "-f", "site=demo", "-f", "suite=generic", "-f", "browser=edge", "-f", "env=qa", "-f", "grid=true",
-                "-f", "generic_urls=https://a.com,https://b.com"));
+                "-f", "device=", "-f", "generic_urls=https://a.com,https://b.com"));
     }
 
     @Test

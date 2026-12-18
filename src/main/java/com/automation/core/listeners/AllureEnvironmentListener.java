@@ -41,6 +41,8 @@ public class AllureEnvironmentListener implements ISuiteListener {
         env.setProperty("Environment", config.get(ConfigKeys.ENV, "-"));
         env.setProperty("Base URL", config.get(ConfigKeys.BASE_URL, "-"));
         env.setProperty("Browser", config.get(ConfigKeys.BROWSER, "-"));
+        env.setProperty("Device", config.get(ConfigKeys.DEVICE, "").isBlank() ? "desktop"
+                : config.get(ConfigKeys.DEVICE));
         env.setProperty("Headless", config.get(ConfigKeys.HEADLESS, "false"));
         env.setProperty("Remote", config.get(ConfigKeys.REMOTE, "false"));
         env.setProperty("Java", System.getProperty("java.version"));

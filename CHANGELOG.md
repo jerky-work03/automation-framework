@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer
 ## [Unreleased]
 
 ### Added
+- **Mobile web**: `-Ddevice=iphone-14` (also `pixel-7`, `ipad-air`) makes Chrome / Edge emulate a phone or tablet:
+  viewport, pixel ratio, touch and user agent. Devices in `config/devices.properties`. Visual baselines are kept per
+  device. Dashboard: "Thiết bị" picker; `manual-run`: `device` input; nightly runs `demo_site` regression and visual
+  on an emulated iPhone 14.
 - **Visual regression**: `VisualCheck.page(name)` / `VisualCheck.element(name, locator)` compare a screenshot with a
   baseline image, with regions to ignore. Baselines per site, browser, OS and window size in
   `src/test/resources/visual/`; a missing one is created (test SKIPPED) for review; `-Dvisual.update=true` retakes
@@ -13,8 +17,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer
 
 ### Fixed
 - Browsers sometimes failed to start on CI (`Timed out receiving message from renderer` in `setUpDriver`, seen on
-  Edge and Chrome): resizing a fresh headless window hung. The window size is now given at launch
-  (`--window-size`, Firefox `--width/--height`) and the window is only resized when the browser ignored it.
+  Edge and Chrome): with many browsers starting at once on a small runner, a fresh window did not answer its first
+  command. Now at most `browser.start.parallel` (2) browsers start at the same time, a start that does not answer
+  is retried once, and the window size is given at launch (`--window-size`, Firefox `--width/--height`).
 
 ## [1.3.0] - 2026-12-18
 
