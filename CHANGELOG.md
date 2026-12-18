@@ -17,8 +17,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer
 
 ### Fixed
 - Browsers sometimes failed to start on CI (`Timed out receiving message from renderer` in `setUpDriver`, seen on
-  Edge and Chrome): resizing a fresh headless window hung. The window size is now given at launch
-  (`--window-size`, Firefox `--width/--height`) and the window is only resized when the browser ignored it.
+  Edge and Chrome): with many browsers starting at once on a small runner, a fresh window did not answer its first
+  command. Now at most `browser.start.parallel` (2) browsers start at the same time, a start that does not answer
+  is retried once, and the window size is given at launch (`--window-size`, Firefox `--width/--height`).
 
 ## [1.3.0] - 2026-12-18
 
