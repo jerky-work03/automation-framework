@@ -11,6 +11,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer
   them. A mismatch fails with expected / actual / diff images in Allure. Suite `visual` with 4 checks on `demo_site`,
   run nightly on Chrome (Linux); `manual-run` and the dashboard offer it too.
 
+### Fixed
+- Browsers sometimes failed to start on CI (`Timed out receiving message from renderer` in `setUpDriver`, seen on
+  Edge and Chrome): resizing a fresh headless window hung. The window size is now given at launch
+  (`--window-size`, Firefox `--width/--height`) and the window is only resized when the browser ignored it.
+
 ## [1.3.0] - 2026-12-18
 
 ### Added
