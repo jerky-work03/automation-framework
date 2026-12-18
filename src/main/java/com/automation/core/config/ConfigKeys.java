@@ -27,6 +27,12 @@ public final class ConfigKeys {
     public static final String TIMEOUT_SCRIPT = "timeout.script";
     public static final String TEST_THREADS = "test.threads";
 
+    // Visual regression (core/visual/VisualCheck)
+    public static final String VISUAL_BASELINE_DIR = "visual.baseline.dir";
+    public static final String VISUAL_UPDATE = "visual.update";
+    public static final String VISUAL_TOLERANCE = "visual.tolerance";
+    public static final String VISUAL_MAX_DIFF_RATIO = "visual.max.diff.ratio";
+
     /** Max retries of a failed test. Empty = auto: 1 on CI (env CI=true), 0 locally. */
     public static final String RETRY_COUNT = "retry.count";
     public static final String SCREENSHOT_ON_FAILURE = "screenshot.on.failure";

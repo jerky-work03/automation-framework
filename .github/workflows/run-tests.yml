@@ -172,6 +172,15 @@ jobs:
           path: target/allure-results
           retention-days: 14
 
+      # Visual suite: new baselines (first run on this OS/browser) and failed comparisons (actual + diff images)
+      - name: Upload visual images
+        if: always() && hashFiles('target/visual/**') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-${{ inputs.artifact-name }}
+          path: target/visual
+          retention-days: 14
+
       - name: Grid logs
         if: failure() && inputs.grid
         run: |

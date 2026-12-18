@@ -14,6 +14,7 @@ public class LoginPage extends BasePage {
     private final By passwordInput = By.cssSelector("[data-test='password']");
     private final By loginButton = By.cssSelector("[data-test='login-button']");
     private final By errorMessage = By.cssSelector("[data-test='error']");
+    private final By loginBox = By.cssSelector(".login-box");
 
     @Step("Open login page")
     public LoginPage open() {
@@ -39,6 +40,11 @@ public class LoginPage extends BasePage {
     public LoginPage loginExpectingError(String username, String password) {
         Allure.step("Login as '" + username + "' (expecting an error)", () -> submitCredentials(username, password));
         return this;
+    }
+
+    /** The form with its fields and button, for visual checks. */
+    public By loginBox() {
+        return loginBox;
     }
 
     public String getErrorMessage() {

@@ -107,6 +107,27 @@ mvn allure:report                      # hoặc sinh HTML tĩnh: target/site/all
 - Mỗi thao tác trong `WebActions` / Page Object hiện thành một step.
 - Tab Environment: site, env, browser, base URL, Java, OS.
 
+## Visual regression (so sánh ảnh)
+
+Chụp màn hình rồi so với **ảnh chuẩn**, bắt lỗi giao diện mà test chức năng không thấy (lệch layout, mất icon,
+sai màu...).
+
+```bash
+mvn clean test -Dsuite=visual -Dsite=demo_site -Dheadless=true     # so sánh
+mvn clean test -Dsuite=visual -Dvisual.update=true -Dheadless=true  # giao diện đổi có chủ đích: chụp lại ảnh chuẩn
+```
+- Viết test: `VisualCheck.page("ten-anh")` (cả màn hình) hoặc `VisualCheck.element("ten-anh", locator)`. Thêm
+  locator vào cuối để **bỏ qua** vùng hay đổi (giờ, năm, quảng cáo): `VisualCheck.page("home", page.clock())`.
+  Test để group `visual` (xem `demo_site/tests/VisualTest`).
+- Ảnh chuẩn: `src/test/resources/visual/<site>/<trình duyệt>-<hệ điều hành>-<rộng>x<cao>/`. Font hiển thị khác nhau
+  giữa Windows và Linux nên mỗi tổ hợp có bộ ảnh riêng (CI dùng `chrome-linux-1920x1080`).
+- **Chưa có ảnh chuẩn:** lần chạy đầu tự lưu ảnh và test báo **SKIPPED**. Mở ảnh xem đúng chưa rồi commit. Trên CI
+  ảnh mới nằm trong artifact `visual-...`: tải về, chép vào thư mục trên rồi commit.
+- **Khi lệch:** test fail, báo cáo Allure có 3 ảnh: chuẩn, thực tế, và ảnh khác biệt (**đỏ** = pixel khác). Ảnh cũng
+  lưu ở `target/visual/failures/`.
+- Ngưỡng: `visual.tolerance` (mức lệch màu bỏ qua, mặc định 16/255) và `visual.max.diff.ratio` (tỉ lệ pixel khác cho
+  phép, mặc định 0.1%) trong `default.properties` hoặc file của site.
+
 ## Selenium Grid (Docker)
 
 Chạy test trên Grid thay vì trình duyệt cài trên máy. Cần Docker (Docker Desktop trên Windows/Mac).
@@ -129,7 +150,7 @@ docker compose down
 | Workflow | Khi nào chạy | Nội dung |
 |---|---|---|
 | `pr-smoke` | Mỗi PR vào `develop` / `main` (bỏ qua PR chỉ sửa `.md`/`docs/`) | Compile + Checkstyle → smoke `demo_site`, smoke `restful_booker`, self-test `framework` (Chrome headless) |
-| `nightly-regression` | 01:00 giờ VN hằng đêm, hoặc bấm tay | Regression `demo_site` trên Chrome/Firefox/Edge + `restful_booker` (API), test nhánh `develop`. `skyline` chỉ chạy ở máy hoặc `manual-run` (dữ liệu Open-Meteo không tải ổn định trên runner GitHub) |
+| `nightly-regression` | 01:00 giờ VN hằng đêm, hoặc bấm tay | Regression `demo_site` trên Chrome/Firefox/Edge + `restful_booker` (API) + visual `demo_site`, test nhánh `develop`. `skyline` chỉ chạy ở máy hoặc `manual-run` (dữ liệu Open-Meteo không tải ổn định trên runner GitHub) |
 | `manual-run` | Bấm tay: Actions → manual-run → *Run workflow* | Tự chọn site, suite, browser, env, generic URLs |
 
 Cả 3 dùng chung `.github/workflows/run-tests.yml`.

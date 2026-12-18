@@ -70,6 +70,10 @@ public final class AllureAttachments {
         attach(name, "text/plain", bytesOf(content), "txt");
     }
 
+    public static void png(String name, byte[] content) {
+        attach(name, "image/png", content, "png");
+    }
+
     public static void html(String name, String content) {
         attach(name, "text/html", bytesOf(content), "html");
     }

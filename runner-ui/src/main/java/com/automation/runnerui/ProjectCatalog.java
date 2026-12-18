@@ -28,7 +28,8 @@ public class ProjectCatalog {
             "regression", "Đầy đủ",
             "cross-browser", "Smoke trên Chrome + Firefox + Edge",
             "generic", "10 kiểm tra chung cho URL bất kỳ",
-            "framework", "Self-test của framework");
+            "framework", "Self-test của framework",
+            "visual", "So sánh ảnh chụp màn hình với ảnh chuẩn");
 
     private static final String LOCAL_SUFFIX = ".local.properties";
 
@@ -76,7 +77,7 @@ public class ProjectCatalog {
 
     /** Suites: one per {@code testng/<suite>.xml}, the usual ones first. */
     public List<Suite> suites() {
-        List<String> order = List.of("smoke", "regression", "cross-browser", "generic", "framework");
+        List<String> order = List.of("smoke", "regression", "cross-browser", "visual", "generic", "framework");
         TreeMap<Integer, List<Suite>> sorted = new TreeMap<>();
         for (String file : fileNames(root.resolve("src/test/resources/testng"), ".xml")) {
             String name = file.substring(0, file.length() - ".xml".length());
