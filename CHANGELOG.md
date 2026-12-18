@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer
 ## [Unreleased]
 
 ### Added
+- **Mobile web**: `-Ddevice=iphone-14` (also `pixel-7`, `ipad-air`) makes Chrome / Edge emulate a phone or tablet:
+  viewport, pixel ratio, touch and user agent. Devices in `config/devices.properties`. Visual baselines are kept per
+  device. Dashboard: "Thiết bị" picker; `manual-run`: `device` input; nightly runs `demo_site` regression and visual
+  on an emulated iPhone 14.
 - **Visual regression**: `VisualCheck.page(name)` / `VisualCheck.element(name, locator)` compare a screenshot with a
   baseline image, with regions to ignore. Baselines per site, browser, OS and window size in
   `src/test/resources/visual/`; a missing one is created (test SKIPPED) for review; `-Dvisual.update=true` retakes

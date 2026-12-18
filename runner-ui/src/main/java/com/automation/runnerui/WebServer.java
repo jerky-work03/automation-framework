@@ -147,6 +147,7 @@ public class WebServer {
         body.put("sites", catalog.sites());
         body.put("suites", catalog.suites());
         body.put("browsers", ProjectCatalog.BROWSERS);
+        body.put("devices", catalog.devices());
         body.put("defaultEnv", catalog.defaultEnv());
         body.put("defaultGridUrl", RunRequest.DEFAULT_GRID_URL);
         body.put("activeRunId", manager.activeRun().map(RunRecord::id).orElse(null));
@@ -284,9 +285,9 @@ public class WebServer {
 
     /** The run form + branch. CI is always headless and starts its own Grid, so it has no Grid URL. */
     private record GitHubRunRequest(String site, String suite, String browser, String env, boolean grid,
-                                    String genericUrls, String branch) {
+                                    String genericUrls, String device, String branch) {
         RunRequest toRunRequest() {
-            return new RunRequest(site, suite, browser, env, true, grid, "", genericUrls).normalized();
+            return new RunRequest(site, suite, browser, env, true, grid, "", genericUrls, device).normalized();
         }
     }
 

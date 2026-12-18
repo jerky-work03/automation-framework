@@ -16,6 +16,8 @@ public final class ConfigKeys {
     public static final String CHROMIUM_ARGS = "chromium.args";
     public static final String WINDOW_WIDTH = "window.width";
     public static final String WINDOW_HEIGHT = "window.height";
+    /** Phone / tablet to emulate (id in config/devices.properties); empty = desktop. Chrome and Edge only. */
+    public static final String DEVICE = "device";
 
     public static final String REMOTE = "remote";
     public static final String GRID_URL = "grid.url";

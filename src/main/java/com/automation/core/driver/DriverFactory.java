@@ -16,6 +16,7 @@ import org.openqa.selenium.PageLoadStrategy;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.chromium.ChromiumOptions;
 import org.openqa.selenium.edge.EdgeDriver;
 import org.openqa.selenium.edge.EdgeOptions;
 import org.openqa.selenium.firefox.FirefoxDriver;
@@ -48,6 +49,19 @@ public final class DriverFactory {
     }
 
     public static WebDriver createDriver(BrowserType browser) {
+        String device = ConfigManager.getInstance().get(ConfigKeys.DEVICE, "").trim();
+        return createDriver(browser, device.isEmpty() ? null : DeviceProfile.of(device));
+    }
+
+    /**
+     * @param device phone / tablet to emulate, or null for a desktop window. Chrome and Edge only: Firefox has
+     *               no device emulation in WebDriver.
+     */
+    public static WebDriver createDriver(BrowserType browser, DeviceProfile device) {
+        if (device != null && browser == BrowserType.FIREFOX) {
+            throw new IllegalStateException("Device emulation (" + ConfigKeys.DEVICE + "=" + device.id()
+                    + ") needs Chrome or Edge; Firefox cannot emulate a phone");
+        }
         ConfigManager config = ConfigManager.getInstance();
         boolean headless = config.getBoolean(ConfigKeys.HEADLESS, false);
         boolean remote = config.getBoolean(ConfigKeys.REMOTE, false);
@@ -64,8 +78,11 @@ public final class DriverFactory {
         Dimension size = new Dimension(config.getInt(ConfigKeys.WINDOW_WIDTH, 1920),
                 config.getInt(ConfigKeys.WINDOW_HEIGHT, 1080));
         Capabilities options = buildOptions(browser, headless, loadStrategy, chromiumArgs, size);
-        LOG.info("Starting {} (headless={}, remote={}, pageLoad={}, chromiumArgs={})",
-                browser, headless, remote, loadStrategy, chromiumArgs);
+        if (device != null && options instanceof ChromiumOptions<?> chromium) {
+            chromium.setExperimentalOption("mobileEmulation", device.mobileEmulation());
+        }
+        LOG.info("Starting {} (headless={}, remote={}, pageLoad={}, chromiumArgs={}, device={})",
+                browser, headless, remote, loadStrategy, chromiumArgs, device == null ? "desktop" : device.id());
 
         WebDriver driver = remote ? createRemote(options, config.getRequired(ConfigKeys.GRID_URL))
                 : createLocal(browser, options);

@@ -87,6 +87,7 @@ public class GitHubActions {
         field(args, "browser", request.isCrossBrowser() ? ProjectCatalog.BROWSERS.get(0) : request.browser());
         field(args, "env", request.env());
         field(args, "grid", String.valueOf(request.grid()));
+        field(args, "device", request.device());
         field(args, "generic_urls", String.join(",", request.genericUrlList()));
         return runUrl(gh(args));
     }

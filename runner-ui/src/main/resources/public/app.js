@@ -63,6 +63,8 @@ async function loadOptions() {
   $('browsers').replaceChildren(...options.browsers.map((b) => el('button', {
     type: 'button', 'data-browser': b, 'aria-pressed': 'false', onclick: () => selectBrowser(b),
   }, BROWSER_LABEL[b] || b)));
+  $('device').replaceChildren(el('option', { value: '' }, 'Máy tính'),
+    ...options.devices.map((d) => el('option', { value: d.id }, `${d.name} (giả lập)`)));
   $('gridUrl').placeholder = options.defaultGridUrl;
   restoreForm();
   refreshForm();
@@ -71,6 +73,7 @@ async function loadOptions() {
 function selectBrowser(b) {
   selectedBrowser = b;
   for (const btn of $('browsers').children) btn.setAttribute('aria-pressed', String(btn.dataset.browser === b));
+  if (options) refreshForm();
 }
 
 function refreshForm() {
@@ -90,6 +93,10 @@ function refreshForm() {
   const cross = suite === 'cross-browser';
   for (const btn of $('browsers').children) btn.disabled = cross;
   $('browser-hint').hidden = !cross;
+  const noDevice = cross || selectedBrowser === 'firefox';
+  if (noDevice) $('device').value = '';
+  $('device').disabled = noDevice;
+  $('device-hint').hidden = !noDevice;
   $('gridUrl').hidden = !$('grid').checked;
 }
 
@@ -103,6 +110,7 @@ function formValue() {
     grid: $('grid').checked,
     gridUrl: $('gridUrl').value,
     genericUrls: $('suite').value === 'generic' ? $('genericUrls').value : '',
+    device: $('device').value,
   };
 }
 
@@ -122,6 +130,8 @@ function restoreForm() {
   refreshForm();
   pick($('env'), saved.env);
   selectBrowser(options.browsers.includes(saved.browser) ? saved.browser : 'chrome');
+  pick($('device'), saved.device || '');
+  refreshForm();
   $('headless').checked = saved.headless !== false;
   $('grid').checked = !!saved.grid;
   $('gridUrl').value = saved.gridUrl || '';
@@ -275,7 +285,7 @@ function renderRunHeader() {
   if (!run) return;
   const req = run.request;
   $('run-title').textContent = `${req.suite} · ${req.suite === 'framework' ? 'framework' : req.site}`;
-  const parts = [browserText(req), `env ${req.env}`, req.headless ? 'ẩn' : 'hiện trình duyệt'];
+  const parts = [browserText(req) + (req.device ? ` · ${req.device}` : ''), `env ${req.env}`, req.headless ? 'ẩn' : 'hiện trình duyệt'];
   if (req.grid) parts.push(`Grid ${req.gridUrl}`);
   parts.push(`bắt đầu ${fmtTime(run.startedAt)}`);
   $('run-meta').textContent = parts.join(' · ');
@@ -354,7 +364,7 @@ async function loadHistory() {
       el('td', {}, fmtTime(run.startedAt)),
       el('td', {}, req.suite),
       el('td', {}, req.suite === 'framework' ? '—' : req.site),
-      el('td', {}, browserText(req) + (req.grid ? ' (Grid)' : '')),
+      el('td', {}, browserText(req) + (req.device ? ` · ${req.device}` : '') + (req.grid ? ' (Grid)' : '')),
       el('td', {}, el('span', { class: `badge ${run.status}` }, STATUS_LABEL[run.status] || run.status)),
       el('td', { class: 'num' }, s ? String(s.passed) : ''),
       el('td', { class: 'num' }, s ? String(s.failed) : ''),

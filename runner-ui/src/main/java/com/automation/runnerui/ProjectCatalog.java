@@ -88,6 +88,19 @@ public class ProjectCatalog {
         return sorted.values().stream().flatMap(List::stream).toList();
     }
 
+    /** Phones / tablets of the framework's config/devices.properties ({@code <id>.name=...}). */
+    public List<Device> devices() {
+        Properties props = load(root.resolve("src/main/resources/config/devices.properties"));
+        return new TreeSet<>(props.stringPropertyNames()).stream()
+                .filter(key -> key.endsWith(".name"))
+                .map(key -> new Device(key.substring(0, key.length() - ".name".length()), props.getProperty(key)))
+                .toList();
+    }
+
+    public boolean hasDevice(String id) {
+        return devices().stream().anyMatch(d -> d.id().equals(id));
+    }
+
     public String defaultEnv() {
         return load(root.resolve("src/main/resources/config/default.properties")).getProperty("env", "staging").trim();
     }
@@ -136,5 +149,8 @@ public class ProjectCatalog {
     }
 
     public record Suite(String name, String description) {
+    }
+
+    public record Device(String id, String name) {
     }
 }

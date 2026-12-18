@@ -107,6 +107,20 @@ mvn allure:report                      # hoặc sinh HTML tĩnh: target/site/all
 - Mỗi thao tác trong `WebActions` / Page Object hiện thành một step.
 - Tab Environment: site, env, browser, base URL, Java, OS.
 
+## Mobile web (giả lập điện thoại)
+
+Chạy test như trên điện thoại: Chrome/Edge giả lập màn hình, độ nét, cảm ứng và user-agent của máy.
+
+```bash
+mvn clean test -Dsuite=regression -Dsite=demo_site -Ddevice=iphone-14 -Dheadless=true
+mvn clean test -Dsuite=visual -Ddevice=iphone-14 -Dheadless=true      # ảnh chuẩn riêng cho iPhone
+```
+- Thiết bị có sẵn: `iphone-14`, `pixel-7`, `ipad-air`. Thêm máy khác trong `src/main/resources/config/devices.properties`
+  (tên, kích thước, độ nét, user-agent).
+- Dashboard: ô **Thiết bị**. CI: ô `device` của `manual-run`; nightly chạy regression + visual `demo_site` trên iPhone 14.
+- Chỉ Chrome và Edge (Firefox không giả lập được). Đây là **giả lập**, không phải Safari trên iPhone thật: lỗi chỉ có
+  trên Safari iOS cần thiết bị thật hoặc dịch vụ như BrowserStack.
+
 ## Visual regression (so sánh ảnh)
 
 Chụp màn hình rồi so với **ảnh chuẩn**, bắt lỗi giao diện mà test chức năng không thấy (lệch layout, mất icon,
@@ -119,7 +133,7 @@ mvn clean test -Dsuite=visual -Dvisual.update=true -Dheadless=true  # giao diệ
 - Viết test: `VisualCheck.page("ten-anh")` (cả màn hình) hoặc `VisualCheck.element("ten-anh", locator)`. Thêm
   locator vào cuối để **bỏ qua** vùng hay đổi (giờ, năm, quảng cáo): `VisualCheck.page("home", page.clock())`.
   Test để group `visual` (xem `demo_site/tests/VisualTest`).
-- Ảnh chuẩn: `src/test/resources/visual/<site>/<trình duyệt>-<hệ điều hành>-<rộng>x<cao>/`. Font hiển thị khác nhau
+- Ảnh chuẩn: `src/test/resources/visual/<site>/<trình duyệt>-<hệ điều hành>-<rộng>x<cao hoặc thiết bị>/`. Font hiển thị khác nhau
   giữa Windows và Linux nên mỗi tổ hợp có bộ ảnh riêng (CI dùng `chrome-linux-1920x1080`).
 - **Chưa có ảnh chuẩn:** lần chạy đầu tự lưu ảnh và test báo **SKIPPED**. Mở ảnh xem đúng chưa rồi commit. Trên CI
   ảnh mới nằm trong artifact `visual-...`: tải về, chép vào thư mục trên rồi commit.
@@ -150,7 +164,7 @@ docker compose down
 | Workflow | Khi nào chạy | Nội dung |
 |---|---|---|
 | `pr-smoke` | Mỗi PR vào `develop` / `main` (bỏ qua PR chỉ sửa `.md`/`docs/`) | Compile + Checkstyle → smoke `demo_site`, smoke `restful_booker`, self-test `framework` (Chrome headless) |
-| `nightly-regression` | 01:00 giờ VN hằng đêm, hoặc bấm tay | Regression `demo_site` trên Chrome/Firefox/Edge + `restful_booker` (API) + visual `demo_site`, test nhánh `develop`. `skyline` chỉ chạy ở máy hoặc `manual-run` (dữ liệu Open-Meteo không tải ổn định trên runner GitHub) |
+| `nightly-regression` | 01:00 giờ VN hằng đêm, hoặc bấm tay | Regression `demo_site` trên Chrome/Firefox/Edge + `restful_booker` (API) + visual `demo_site` + regression và visual trên iPhone 14 (giả lập), test nhánh `develop`. `skyline` chỉ chạy ở máy hoặc `manual-run` (dữ liệu Open-Meteo không tải ổn định trên runner GitHub) |
 | `manual-run` | Bấm tay: Actions → manual-run → *Run workflow* | Tự chọn site, suite, browser, env, generic URLs |
 
 Cả 3 dùng chung `.github/workflows/run-tests.yml`.
