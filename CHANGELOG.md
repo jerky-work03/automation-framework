@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-18
+
 ### Added
 - Runner UI: **＋ Thêm site** form. Enter a name, type (website / API) and base URL; the dashboard creates the config
   file, a page object or API client and one smoke test that runs right away. Existing sites are never overwritten.
