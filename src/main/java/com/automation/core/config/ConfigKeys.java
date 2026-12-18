@@ -28,6 +28,8 @@ public final class ConfigKeys {
     public static final String TIMEOUT_PAGE_LOAD = "timeout.page.load";
     public static final String TIMEOUT_SCRIPT = "timeout.script";
     public static final String TEST_THREADS = "test.threads";
+    /** Max browsers starting at the same time (tests still run in parallel once started). */
+    public static final String BROWSER_START_PARALLEL = "browser.start.parallel";
 
     // Visual regression (core/visual/VisualCheck)
     public static final String VISUAL_BASELINE_DIR = "visual.baseline.dir";
