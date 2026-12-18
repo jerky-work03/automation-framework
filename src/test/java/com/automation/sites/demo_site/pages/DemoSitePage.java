@@ -23,6 +23,7 @@ abstract class DemoSitePage extends BasePage {
     protected static final By ITEM_NAME = By.cssSelector("[data-test='inventory-item-name']");
     protected static final By ITEM_PRICE = By.cssSelector("[data-test='inventory-item-price']");
     protected static final By PAGE_TITLE = By.cssSelector("[data-test='title']");
+    private static final By COPYRIGHT = By.cssSelector("[data-test='footer-copy']");
 
     private final HeaderComponent header = new HeaderComponent();
     private final By keyElement;
@@ -36,6 +37,11 @@ abstract class DemoSitePage extends BasePage {
     @Override
     public boolean isLoaded() {
         return actions.isDisplayed(keyElement);
+    }
+
+    /** Footer line "© <year> Sauce Labs...": changes every year, so visual checks ignore it. */
+    public By copyrightNotice() {
+        return COPYRIGHT;
     }
 
     public HeaderComponent header() {

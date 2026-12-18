@@ -14,7 +14,7 @@ on:
       suite:
         description: Suite
         type: choice
-        options: [smoke, regression, cross-browser, generic, framework]
+        options: [smoke, regression, cross-browser, generic, framework, visual]
         default: smoke
       browser:
         description: Browser (ignored by cross-browser, which runs all three)

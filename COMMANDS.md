@@ -227,6 +227,16 @@ Details (artifacts, Slack, GitHub Pages, secrets): README.md > **CI (GitHub Acti
 
 ---
 
+## 8a. Visual regression
+
+```bash
+mvn clean test -Dsuite=visual -Dsite=demo_site -Dheadless=true        # compare with baselines
+mvn clean test -Dsuite=visual -Dvisual.update=true -Dheadless=true     # wanted UI change: retake baselines
+```
+First run on a new browser/OS: tests are SKIPPED and the screenshots become baselines in
+`src/test/resources/visual/<site>/<browser>-<os>-<width>x<height>/` - review, then commit. Mismatch: actual and diff
+images in `target/visual/failures/` and in the Allure report. Details: README.md "Visual regression".
+
 ## 8b. Selenium Grid (Docker)
 
 ```bash

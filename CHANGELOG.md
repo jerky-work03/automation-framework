@@ -4,6 +4,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer
 
 ## [Unreleased]
 
+### Added
+- **Visual regression**: `VisualCheck.page(name)` / `VisualCheck.element(name, locator)` compare a screenshot with a
+  baseline image, with regions to ignore. Baselines per site, browser, OS and window size in
+  `src/test/resources/visual/`; a missing one is created (test SKIPPED) for review; `-Dvisual.update=true` retakes
+  them. A mismatch fails with expected / actual / diff images in Allure. Suite `visual` with 4 checks on `demo_site`,
+  run nightly on Chrome (Linux); `manual-run` and the dashboard offer it too.
+
 ## [1.3.0] - 2026-12-18
 
 ### Added
